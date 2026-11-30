@@ -466,3 +466,44 @@ td.empty #cmp-gene-other .toggle-chips{justify-content:center}
 #comp-violin{border-top:1px solid var(--line-2);margin-top:10px}
 #comp-violin svg.svgplot{max-width:520px;margin:0 auto}
 .comp-table tr.clickable td:first-child{font-weight:500}
+
+/* 30 November 2026: C1 pagination, C8 current symbol styling */
+.dataset-sym{font-weight:400;font-style:normal;color:var(--ink-3);font-size:13px}
+.pager{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;width:100%}
+.btn-sm{padding:4px 10px;font-size:12px}
+#cmp-gene-also{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--ink-3)}
+
+/* 30 November 2026: C3 scope subtitle, C4/B2 pathway tables, C5 expandable findings */
+.page-scope{font-size:12.5px;font-weight:500;color:var(--accent-2);margin-top:4px}
+.table th.th-group{text-align:center;border-bottom:1px solid var(--line);background:var(--bg);font-size:11px;letter-spacing:.03em;text-transform:none;color:var(--ink-2)}
+.findings-list{display:flex;flex-direction:column;gap:8px}
+.finding-item{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;background:var(--panel)}
+.finding-item[open]{border-color:var(--accent-line);background:#fbfefd}
+.finding-item summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;font-size:13px}
+.finding-tab{font-weight:650;color:var(--accent-2);white-space:nowrap}
+.finding-sum{color:var(--ink);font-weight:500}
+.finding-body{margin-top:6px;padding-top:6px;border-top:1px solid var(--line-2)}
+#ov-pathway-cards{gap:18px}
+.ct-chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+
+/* 30 November 2026: C2 global search, B1/B3/B5 styles */
+.global-search{position:relative;margin-left:auto;width:min(340px,100%);flex:0 1 340px}
+.global-search .search input{width:100%}
+.topbar .top-actions{margin-left:8px}
+.global-search-pop{position:absolute;top:calc(100% + 6px);left:0;right:0;max-height:420px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 12px 32px rgba(11,31,51,.14);z-index:45;padding:6px}
+.gs-pop-group+.gs-pop-group{border-top:1px solid var(--line-2);margin-top:4px;padding-top:4px}
+.gs-pop-head{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-4);padding:4px 8px 2px}
+.gs-pop-item{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:var(--radius-sm);cursor:pointer}
+.gs-pop-item:hover,.gs-pop-item.active{background:var(--accent-soft)}
+.gs-pop-item b{display:block;font-size:13px;font-weight:600;color:var(--ink)}
+.gs-pop-item small{display:block;font-size:11.5px;color:var(--ink-3)}
+.gs-pop-msg{padding:8px 10px;font-size:12.5px;color:var(--ink-3)}
+.ct-chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#gs-group-table th,#gs-group-table td{padding:5px 6px;font-size:11.5px}
+#gs-group-table td[data-not-assessed]{white-space:normal;line-height:1.35}
+@media (max-width:760px){.topbar{height:auto;min-height:56px;flex-wrap:wrap;row-gap:6px;padding:8px 16px}.global-search{order:3;flex:1 1 100%;margin-left:0;width:100%}.topbar .top-actions{margin-left:auto}}
+
+/* 30 November 2026: D1 somatic mutations & D2 UniProtKB surfaceome badge */
+.badge.surface-badge{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-weight:600}
+.mut-box{margin:6px 0 10px;padding:7px 10px;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--radius-sm);font-size:12.5px;color:var(--ink-2)}
+.mut-details summary{cursor:pointer;line-height:1.4}

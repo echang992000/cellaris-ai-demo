@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://echang992000.github.io/cellaris-ai-demo/mockdemo/">
   <meta property="og:image" content="https://echang992000.github.io/cellaris-ai-demo/figures/fig2_maps.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=2026-11-23">
+  <link rel="stylesheet" href="styles.css?v=2026-11-30">
   <link rel="stylesheet" href="mock.css">
 </head>
 <body>
@@ -26,11 +26,11 @@
     <nav class="nav" aria-label="Main">
       <div class="nav-section">Analysis</div>
       <button class="nav-item" data-view="overview"><i data-icon="overview"></i>Overview</button>
-      <button class="nav-item" data-view="samples"><i data-icon="samples"></i>Samples</button>
-      <button class="nav-item" data-view="genes"><i data-icon="genes"></i>Gene expression</button>
-      <button class="nav-item" data-view="compare"><i data-icon="compare"></i>Bulk signaling</button>
-      <button class="nav-item" data-view="signaling"><i data-icon="signaling"></i>Cell-type signaling</button>
-      <button class="nav-item" data-view="pathways"><i data-icon="pathways"></i>Metabolic pathways<span class="nav-count" id="pathway-count"></span></button>
+      <button class="nav-item" data-view="samples"><i data-icon="samples"></i>Samples and composition</button>
+      <button class="nav-item" data-view="genes"><i data-icon="genes"></i>Genes: PDAC vs adjacent</button>
+      <button class="nav-item" data-view="compare"><i data-icon="compare"></i>Pathways: PDAC vs adjacent</button>
+      <button class="nav-item" data-view="signaling"><i data-icon="signaling"></i>Pathways by cell type</button>
+      <button class="nav-item" data-view="pathways"><i data-icon="pathways"></i>Metabolism by cell type<span class="nav-count" id="pathway-count"></span></button>
       <div class="nav-section">Report</div>
       <button class="nav-item" data-view="figures"><i data-icon="figures"></i>Figures</button>
       <button class="nav-item" data-view="about"><i data-icon="methods"></i>About</button>
@@ -43,10 +43,14 @@
     </div>
   </aside>
   <div class="main">
-    <div class="mock-banner" id="mock-banner" role="note" data-base="e0a652d 2026-11-23"><b>mockdemo</b> · test version of the Cellaris AI Demo for new features and layouts. What you see here may be unfinished or wrong and is not a result. <span id="mock-features">Being tried here: Samples: select a cell type in the table of the Cell-type composition card to see a violin plot of its estimated fraction in each group.</span> <a href="https://echang992000.github.io/cellaris-ai-demo/">Public demo</a></div>
+    <div class="mock-banner" id="mock-banner" role="note" data-base="e0a652d 2026-11-23"><b>mockdemo</b> · test version of the Cellaris AI Demo for new features and layouts. What you see here may be unfinished or wrong and is not a result. <span id="mock-features">Being tried here: Samples: violin plot of estimated cell-type fractions. Follow-up updates (C1-C9, B1-B3, B5): full 20,221-gene table, top-bar search, clarified tabs, expandable overview findings, per-cell-type pathway tables and exploratory PDAC vs adjacent comparison, stage descriptive view, and GTEx healthy pancreas lookup. Real-data annotations (D1, D2): UniProtKB (CC BY 4.0) cell-surface protein flags and open-access NCI GDC CPTAC-3 somatic mutations for the 12 demo patients.</span> <a href="https://echang992000.github.io/cellaris-ai-demo/">Public demo</a></div>
     <header class="topbar">
       <button class="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
       <div class="crumbs">Cellaris AI Demo <span aria-hidden="true">/</span> <b id="crumb">Overview</b></div>
+      <div class="global-search" id="global-search">
+        <label class="search"><i data-icon="search"></i><input class="input" id="global-search-input" type="search" placeholder="Search genes, pathways, cell types…" aria-label="Search genes, gene sets, pathways and cell types" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="global-search-results"></label>
+        <div class="global-search-pop hidden" id="global-search-results" role="listbox" aria-label="Search suggestions"></div>
+      </div>
       <div class="top-actions"><button class="btn btn-ghost" data-action="guide">Getting started</button><button class="btn btn-secondary" data-action="export"><i data-icon="download"></i> Export</button></div>
     </header>
     <main id="view" class="view" tabindex="-1"><noscript><p class="noscript">The Cellaris AI Demo is an interactive page and needs JavaScript. Turn JavaScript on in your browser to see the results.</p></noscript></main>
@@ -56,7 +60,7 @@
 <div id="modal-root"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="result-file" accept=".json,application/json" hidden>
-<script src="demo-data.js?v=2026-11-23" defer></script>
-<script src="app.js?v=2026-11-23" defer></script>
+<script src="demo-data.js?v=2026-11-30" defer></script>
+<script src="app.js?v=2026-11-30" defer></script>
 </body>
 </html>
