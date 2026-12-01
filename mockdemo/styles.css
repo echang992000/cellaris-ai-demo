@@ -507,3 +507,9 @@ td.empty #cmp-gene-other .toggle-chips{justify-content:center}
 .badge.surface-badge{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-weight:600}
 .mut-box{margin:6px 0 10px;padding:7px 10px;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--radius-sm);font-size:12.5px;color:var(--ink-2)}
 .mut-details summary{cursor:pointer;line-height:1.4}
+
+/* 1 December 2026: audit fixes (somatic-mutation lines, cell-surface rule) */
+.mut-box .mut-line{margin:0;color:var(--ink-2)}
+.mut-box .mut-nocall{margin:4px 0 0}
+.mut-details summary{cursor:pointer;line-height:1.4;margin-top:4px;color:var(--ink-3);font-size:12px}
+p.note[data-surface-rule]{margin:6px 0 8px}
