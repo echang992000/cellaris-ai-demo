@@ -89,7 +89,7 @@
   --ease-in-out: cubic-bezier(.4, 0, .2, 1);
 
   /* Layout */
-  --sidebar-w: 256px; --topbar-h: 64px; --content-max: 1360px; --view-pad: 32px;
+  --sidebar-w: 288px;   /* 2 December 2026: was 256px, which wrapped two tab names */ --topbar-h: 64px; --content-max: 1360px; --view-pad: 32px;
   --control-h: 36px; --control-h-lg: 44px;
 
   /* Existing tokens of styles.css, re-pointed: every existing rule picks up the new values */
