@@ -543,3 +543,24 @@ th.sortable small { display: block; font-weight: 400; color: var(--ink-3); }
 .table-wrap[role="region"]:focus-visible { outline: 2px solid #0e7490; outline-offset: 2px; }
 .section-regions .spatial-svg { max-width: 640px; width: 100%; height: auto; display: block; }
 .badge.same-cohort, small.same-cohort { margin-left: 6px; white-space: nowrap; }
+
+/* Follow-up 2 of 2 December 2026: layout fixes found in a real browser at 1440 px */
+/* F1 gene table: 8 px side padding, gene column 136 px wide and in view while scrolling sideways, selection bar kept */
+#de-table-card .table td{padding-left:8px;padding-right:8px}
+#de-table-card .table .th-sort{padding-left:8px;padding-right:8px}
+#de-table-card .table th:first-child .th-sort,#de-table-card .table td:first-child{padding-left:12px}
+#de-table-card .table th:first-child{width:136px;min-width:136px}
+#de-table-card .table td:first-child .name-link.gene,#de-table-card .table td:first-child .dataset-sym{overflow-wrap:anywhere}
+#de-table-card .table thead th{z-index:2}
+#de-table-card .table th:first-child,#de-table-card .table td:first-child:not([colspan]){position:sticky;left:0;z-index:1;background:var(--c-surface,#fff);box-shadow:inset -1px 0 0 var(--c-border,#e3e8ef)}
+#de-table-card .table thead th:first-child{z-index:3;background:var(--c-surface-2,#f8fafc);box-shadow:inset 0 -1px 0 var(--c-border,#e3e8ef),inset -1px 0 0 var(--c-border,#e3e8ef)}
+#de-table-card .table tr.selected td:first-child{background:var(--c-teal-100,#e6f4f2);box-shadow:inset 3px 0 0 var(--accent),inset -1px 0 0 var(--c-border,#e3e8ef)}
+#de-table-card .table tbody tr:hover td:first-child:not([colspan]){background:var(--c-surface-2,#f8fafc)}
+th.sortable .th-label{display:block}
+/* F2 control on its own line under title and subtitle */
+.card-head.card-head-stack{flex-direction:column;align-items:flex-start}
+/* F3 second value of a tile in normal weight */
+.metric .metric-p{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--c-text-3,#4f5b6d);font-variant-numeric:tabular-nums}
+/* F4 room for the search icon in the search boxes of cards; gene-table box wide enough for its placeholder */
+.card .search input.input{padding-left:32px}
+#de-table-card .search input.input{width:264px;max-width:100%}
