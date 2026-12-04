@@ -814,9 +814,13 @@ function resultLookupPanel(d, c, sym) {
   return `<div id="lookup-panel" class="detail-sub" data-lookup-gene="${esc(sym)}" data-lookup-source="result"><div class="lookup-head"><div><span class="card-title">${lookupDisplayHtml(d, sym)}</span>${surfaceBadgeHtml(d, sym)}</div><div class="controls"><button class="btn btn-secondary" data-ovgene="${esc(sym)}">Open in ${esc(VIEWS.genes)}</button><a class="badge" href="https://www.ncbi.nlm.nih.gov/gene/?term=${encodeURIComponent(sym)}%5Bsym%5D+AND+human%5Borgn%5D" target="_blank" rel="noopener">NCBI Gene</a></div></div>
     ${surfaceRuleNote(d, sym)}<p class="note" data-mrna-note>${esc(MRNA_NOTE)}</p>
     ${absentNote('lookup-demo-only', 'Per-sample values, expression in public single-cell tumor data, healthy pancreas from GTEx, literature support for genes and somatic mutations are part of the PDAC demo only.')}
-    <div class="grid halves" style="margin-top:12px"><div><div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Bulk comparison</b></div>${bulk}
-      <div class="note" style="margin:16px 0 6px"><b style="color:var(--ink-2)">Cell types</b> · estimated expression in the healthy reference cell types, log(1 + counts per 10,000)</div>${where}</div>
-    <div><div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Pathways</b> · leading-edge gene of ${plural(lead.length, 'gene set')} of the bulk enrichment</div>${sets}<p class="note">Gene-set membership is not part of this result: listed are the sets of the bulk enrichment whose score this gene drives (leading-edge genes).</p>${keggLine}</div></div></div>`;
+    <div class="lookup-grid">${lookupBox('lookup-box-bulk', `<div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Bulk comparison</b></div>${bulk}`)}
+      ${lookupBox('lookup-box-types', `<div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Cell types</b> · estimated expression in the healthy reference cell types, log(1 + counts per 10,000)</div>${where}`)}
+      ${lookupBox('lookup-box-sets', `<div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Pathways</b> · leading-edge gene of ${plural(lead.length, 'gene set')} of the bulk enrichment</div>${sets}<p class="note">Gene-set membership is not part of this result: listed are the sets of the bulk enrichment whose score this gene drives (leading-edge genes).</p>${keggLine}`, true)}</div></div>`;
+}
+/* 4 December 2026: one block of the gene-lookup panel as its own box; an empty block gives no box. */
+function lookupBox(id, html, wide) {
+  return html ? `<section class="lookup-box${wide ? ' wide' : ''}" id="${id}">${html}</section>` : '';
 }
 function lookupCard(d) {
   if (!d.geneLookupUrl && !d.geneLookup) return resultLookupCard(d);
@@ -877,11 +881,12 @@ function lookupPanel(d, L, sym, via, how = 'alias') {
   return `<div id="lookup-panel" class="detail-sub" data-lookup-gene="${esc(sym)}"><div class="lookup-head"><div><span class="card-title">${lookupDisplayHtml(d, sym)}</span>${info?.type ? ` <span class="badge muted" id="lookup-type">${esc(info.type)}</span>` : ''}${surfaceBadgeHtml(d, sym)}${info?.current ? ` <span class="note" style="margin:0" id="lookup-current">current HGNC symbol ${esc(info.current)}; former symbol ${esc(sym)} in this dataset</span>` : ''}${via ? ` <span class="note" style="margin:0" id="lookup-via">${viaText}</span>` : ''}${also.length ? ` <span class="note" style="margin:0" id="lookup-also">${esc(sym)} is also used as a name for ${also.map(g => `<button type="button" class="link-btn" data-lookup="${esc(g)}">${esc(lookupDisplayName(d, g))}</button>`).join(', ')}</span>` : ''}</div><div class="controls">${c ? `<button class="btn btn-secondary" data-ovgene="${esc(sym)}">Open in ${esc(VIEWS.genes)}</button>` : ''}<a class="badge" href="https://www.ncbi.nlm.nih.gov/gene/?term=${encodeURIComponent(info?.current || sym)}%5Bsym%5D+AND+human%5Borgn%5D" target="_blank" rel="noopener">NCBI Gene</a></div></div>
     ${surfaceRuleNote(d, sym)}<p class="note" data-mrna-note>${esc(MRNA_NOTE)}</p>
     ${somaticMutationNote(d, sym)}
-    <div class="grid halves" style="margin-top:12px"><div>
-      ${c ? `<div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Bulk comparison</b></div>${bulk}${lookupExpressionPlot(d, sym)}${ratioSection(d, sym, { id: 'lookup-ratio' })}` : ''}
-      <div class="note" style="margin:16px 0 6px"><b style="color:var(--ink-2)">Cell types</b> · estimated expression in the healthy reference cell types, log(1 + counts per 10,000)</div>${where}
-      ${tumorNote(d, sym, { full: true })}</div>
-    <div>${(lit => (lit ? `<div class="lit-box" id="lookup-lit-box">${lit}</div>` : ''))(geneLiterature(d, sym, { compact: true, id: 'lookup-lit' }))}<div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Pathways</b> · member of ${plural(rows.length, 'gene set')} shown on this site${rows.some(x => x.lead) ? '; sets whose bulk enrichment it drives come first' : ''}</div>${sets}${keggLine}</div></div></div>`;
+    <div class="lookup-grid">
+      ${c ? lookupBox('lookup-box-bulk', `<div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Bulk comparison</b></div>${bulk}`) + lookupBox('lookup-box-expr', lookupExpressionPlot(d, sym)) + lookupBox('lookup-box-ratio', ratioSection(d, sym, { id: 'lookup-ratio' }), true) : ''}
+      ${lookupBox('lookup-box-types', `<div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Cell types</b> · estimated expression in the healthy reference cell types, log(1 + counts per 10,000)</div>${where}`)}
+      ${lookupBox('lookup-box-tumor', tumorNote(d, sym, { full: true }))}
+      ${lookupBox('lookup-box-lit', (lit => (lit ? `<div class="lit-box" id="lookup-lit-box">${lit}</div>` : ''))(geneLiterature(d, sym, { compact: true, id: 'lookup-lit' })))}
+      ${lookupBox('lookup-box-sets', `<div class="note" style="margin:0 0 6px"><b style="color:var(--ink-2)">Pathways</b> · member of ${plural(rows.length, 'gene set')} shown on this site${rows.some(x => x.lead) ? '; sets whose bulk enrichment it drives come first' : ''}</div>${sets}${keggLine}`, true)}</div></div>`;
 }
 /* Where a gene is expressed in real tumors (public single-cell data of other patients), next to the estimates on healthy cell types. */
 /* D2 (UniProtKB CC BY 4.0 cell-surface flag) & D1 (NCI GDC CPTAC-3 open-access WXS somatic mutations, 12 demo patients). */

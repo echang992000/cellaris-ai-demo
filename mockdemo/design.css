@@ -409,3 +409,15 @@ table.table { font-size: var(--fs-13); }
 /* Somatic-mutation lines and the cell-surface rule of the gene lookup (patch_audit_fixes_20261201.py) */
 .mut-box { border-color: var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); }
 .badge.surface-badge { border-radius: var(--r-pill); }
+
+/* ---------- 17. Fluid widths (4 December 2026) ----------
+   Boxes take the width of their container at every window size. This block removes the fixed limits on the page column
+   (was 1360px), on the text of the Overview landing section (was 78ch) and on the explanatory text of cards (was 82ch),
+   and sizes the gene-lookup field from its row (was 300px). No rule below sets a fixed width. */
+:root { --content-max: none; }
+.view { max-width: var(--content-max); }
+.page-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+.page-head p, .lead, .prose p, .card-body > p.note, .methods p { max-width: none; }
+.grid.two > :only-child, .grid.halves > :only-child, .grid.three > :only-child { grid-column: 1 / -1; }
+#lookup .controls > .search { flex: 0 1 clamp(18.75rem, 32%, 36rem); min-width: 0; }
+#lookup .search input { width: 100%; max-width: none; }

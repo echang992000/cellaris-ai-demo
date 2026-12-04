@@ -564,3 +564,19 @@ th.sortable .th-label{display:block}
 /* F4 room for the search icon in the search boxes of cards; gene-table box wide enough for its placeholder */
 .card .search input.input{padding-left:32px}
 #de-table-card .search input.input{width:264px;max-width:100%}
+
+/* 4 December 2026: gene-lookup panel as boxes that share the full width of the panel (B1, B2).
+   A row holds at most three boxes; a box is at least 24rem wide unless the panel is narrower; the boxes of a row
+   grow to fill it (the 1px in the basis keeps three boxes on a row when thirds round up). The count per row follows the panel width (flex-basis), not a window breakpoint. */
+.lookup-grid { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+.lookup-box { flex: 1 1 max(24rem, calc((100% - 32px) / 3 - 1px)); min-width: 0; max-width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line, #e4e7ec); border-radius: 8px; background: var(--panel, #fff); }
+.lookup-box.wide { flex-basis: 100%; }
+.lookup-box > .detail-sub { border-top: 0; margin-top: 0; padding-top: 0; }
+.lookup-box > .detail-sub > .note:first-child { margin-top: 0 !important; }
+.lookup-box > .lit-box { border: 0; padding: 0; margin: 0; }
+.lookup-box > :last-child { margin-bottom: 0; }
+.lookup-box .svgplot, .lookup-box svg.ratio-plot { max-width: 40rem; margin-left: auto; margin-right: auto; }
+#lookup-box-ratio > .ratio-section { columns: 3 26rem; column-gap: 28px; }
+#lookup-box-ratio .ratio-head { column-span: all; }
+#lookup-box-ratio svg.ratio-plot, #lookup-box-ratio .ratio-cohort, #lookup-box-ratio .ratio-actions, #lookup-box-ratio p { break-inside: avoid; }
+#lookup-box-ratio .ratio-cohort { border-top: 0; padding-top: 0; }
