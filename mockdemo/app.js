@@ -1509,7 +1509,20 @@ function samplesMarks(d) {
   return Object.fromEntries(b.samples.map((s, i) => [s.id, b.sampleNote[i]]).filter(x => x[1]));
 }
 const numericMeta = new Set(['Age']);
-function metaValue(s, k) { const v = s.meta?.[k]; if (numericMeta.has(k) && v !== null && v !== '' && Number.isFinite(Number(v))) return Number(v); return v ?? null; }
+const MISSING_META_RX = /^(?:nan|null|none|undefined|na)$/i;
+function cleanMetaDisplay(v, fallback = '—') {
+  if (v === undefined || v === null) return fallback;
+  const s = String(v).trim();
+  return (!s || MISSING_META_RX.test(s)) ? fallback : v;
+}
+function metaValue(s, k) {
+  const v = s.meta?.[k];
+  if (v === undefined || v === null) return null;
+  const str = String(v).trim();
+  if (!str || MISSING_META_RX.test(str)) return null;
+  if (numericMeta.has(k) && Number.isFinite(Number(v))) return Number(v);
+  return v;
+}
 /* Map of the estimated profiles (expression or metabolic), with the group filter and the healthy reference cells. */
 function mapCard(d) {
   const samples = [...new Set(d.cells.map(x => x.sample))];
@@ -1732,7 +1745,7 @@ function viewSamples() {
   const sortedBy = s.key === 'label' ? 'sample name' : s.key.startsWith('f:') ? `${typeNoun(s.key.slice(2))} fraction` : s.key.startsWith('m:') ? s.key.slice(2).toLowerCase() : 'estimated profiles';
   const th = (k, l, o = {}) => sortTh('samples', k, l, { defKey, defDir: 1, ...o });
   const table = `<table class="table"><thead><tr>${th('label', 'Sample')}${metaKeys.map(k => th(`m:${k}`, esc(k), { num: numericMeta.has(k), title: metaTitle[k] || '' })).join('')}${order.map(t => th(`f:${t}`, `${esc(typeLabel(t))} (%)`, { num: true })).join('')}${th('profiles', 'Estimated profiles', { num: true, title: 'Single-cell profiles estimated from this sample' })}</tr></thead>
-  <tbody>${rows.map(x => `<tr class="clickable${x.id === sel.id ? ' selected' : ''}" data-sample-pick="${esc(x.id)}"><td><button type="button" class="name-link" data-sample-pick="${esc(x.id)}">${esc(x.label)}</button>${x.label !== x.id ? `<small>${esc(x.id)}</small>` : ''}${marks[x.id] ? `<small class="sample-mark">Marked: ${esc(marks[x.id])}</small>` : ''}</td>${metaKeys.map(k => `<td${numericMeta.has(k) ? ' class="num"' : ''}>${k === 'Fit to reference' && x.meta[k] === 'Poor' ? '<span class="badge warn">Poor</span>' : esc(x.meta[k] ?? '—')}</td>`).join('')}${order.map(t => `<td class="num">${Number.isFinite(x.fractions[t]) ? fix(x.fractions[t] * 100, 1) : '—'}</td>`).join('')}<td class="num">${num(x.profiles)}</td></tr>`).join('')}</tbody></table>`;
+  <tbody>${rows.map(x => `<tr class="clickable${x.id === sel.id ? ' selected' : ''}" data-sample-pick="${esc(x.id)}"><td><button type="button" class="name-link" data-sample-pick="${esc(x.id)}">${esc(x.label)}</button>${x.label !== x.id ? `<small>${esc(x.id)}</small>` : ''}${marks[x.id] ? `<small class="sample-mark">Marked: ${esc(marks[x.id])}</small>` : ''}</td>${metaKeys.map(k => `<td${numericMeta.has(k) ? ' class="num"' : ''}>${k === 'Fit to reference' && x.meta[k] === 'Poor' ? '<span class="badge warn">Poor</span>' : esc(cleanMetaDisplay(x.meta[k], '—'))}</td>`).join('')}${order.map(t => `<td class="num">${Number.isFinite(x.fractions[t]) ? fix(x.fractions[t] * 100, 1) : '—'}</td>`).join('')}<td class="num">${num(x.profiles)}</td></tr>`).join('')}</tbody></table>`;
   const byGroup = !!c?.composition, cv = byGroup && state.compView === 'groups' ? 'groups' : 'samples';
   const stacked = `<svg viewBox="0 0 ${L + W + 4} ${T + H + 52}" style="width:100%;height:auto" role="img" aria-label="Stacked composition per sample">
     <g font-size="12" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/>
@@ -1764,7 +1777,7 @@ function sampleDetail(d, s, order) {
   const vmax = Math.max(...order.map(t => Math.max(s.fractions[t] || 0, median(t) || 0)), .05);
   const bars = order.map(t => { const v = s.fractions[t] || 0, m = median(t); return `<div class="hbar med"><span>${esc(typeLabel(t))}</span><span class="track"><i style="width:${(v / vmax * 100).toFixed(1)}%;background:${typeColor(t)}"></i>${Number.isFinite(m) ? `<em style="left:${(m / vmax * 100).toFixed(1)}%" title="Median of ${esc(g ? generalGroupInText(g) : 'all')} samples: ${pct(m)}"></em>` : ''}</span><b>${pct(v)}</b></div>`; }).join('');
   const pair = s.meta?.Patient ? d.samples.find(x => x.id !== s.id && x.meta?.Patient === s.meta.Patient) : null;
-  const facts = ['Group', 'Patient', 'Stage', 'Grade', 'Sex', 'Age'].filter(k => s.meta?.[k] !== undefined && s.meta[k] !== null && s.meta[k] !== '').map(k => `<div class="metric"><small>${esc(k)}</small><b>${esc(s.meta[k])}</b></div>`).join('');
+  const facts = s.meta && Object.keys(s.meta).length ? ['Group', 'Patient', 'Stage', 'Grade', 'Sex', 'Age'].map(k => `<div class="metric"><small>${esc(k)}</small><b>${esc(cleanMetaDisplay(s.meta?.[k], k === 'Age' ? '—' : 'Not reported'))}</b></div>`).join('') : '';
   const fit = s.fit ? `<p class="note" id="sample-fit">Fit to the reference mixture: correlation ${samplesFix(s.fit.fit_r, 3)}, unassigned share ${Number.isFinite(s.fit.unexplained) ? (s.fit.unexplained * 100).toFixed(1) : '—'}% · ${s.fit.outside_reference ? '<span class="badge warn">Poor fit</span>' : 'adequate fit'}. Both numbers are defined under Composition by group.</p>` : '';
   const mark = samplesMarks(d)[s.id], shownHere = d.cells.filter(c => c.sample === s.id).length;
   const pbt = s.profilesByType ? `<p class="note">Estimated profiles from this sample, by cell type: ${order.filter(t => s.profilesByType[t]).map(t => `${esc(typeLabel(t))} ${num(s.profilesByType[t])}`).join(' · ')}</p>` : '';
