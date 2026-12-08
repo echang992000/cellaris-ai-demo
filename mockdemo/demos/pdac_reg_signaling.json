@@ -1,0 +1,775 @@
+{
+  "schema_version": "1.0",
+  "device": "mps",
+  "mps_available": true,
+  "seeds": [
+    42,
+    101,
+    202,
+    303,
+    404
+  ],
+  "priors_provenance": {
+    "n_programs": 223,
+    "n_with_any_intra_prior": 223,
+    "n_strict_program_specific": 188,
+    "n_both_layers_program_specific": 169,
+    "n_only_superfamily_fallback": 35,
+    "n_without_intra_prior": 0
+  },
+  "scrna_audit": {
+    "n_donor_graphs": 47,
+    "n_healthy_donors": 13,
+    "n_tumor_donors": 34,
+    "total_cells_loaded": 26622,
+    "studies": [
+      "baron2016_islet",
+      "carpenter2023_healthy",
+      "gse212966",
+      "lin2020",
+      "muraro2016_islet",
+      "peng2019R",
+      "tabula_sapiens_pancreas",
+      "werba2023"
+    ],
+    "donors": [
+      {
+        "donor_id": "Baron_human1",
+        "study": "baron2016_islet",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "Baron_human2",
+        "study": "baron2016_islet",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "Baron_human3",
+        "study": "baron2016_islet",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "Baron_human4",
+        "study": "baron2016_islet",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "Carpenter_Donor_2",
+        "study": "carpenter2023_healthy",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "Carpenter_Donor_4",
+        "study": "carpenter2023_healthy",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "Muraro_D28",
+        "study": "muraro2016_islet",
+        "condition": "healthy",
+        "n_cells": 181
+      },
+      {
+        "donor_id": "Muraro_D29",
+        "study": "muraro2016_islet",
+        "condition": "healthy",
+        "n_cells": 573
+      },
+      {
+        "donor_id": "Muraro_D30",
+        "study": "muraro2016_islet",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "Muraro_D31",
+        "study": "muraro2016_islet",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "TS_TSP1",
+        "study": "tabula_sapiens_pancreas",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "TS_TSP27",
+        "study": "tabula_sapiens_pancreas",
+        "condition": "healthy",
+        "n_cells": 41
+      },
+      {
+        "donor_id": "TS_TSP9",
+        "study": "tabula_sapiens_pancreas",
+        "condition": "healthy",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "gse212966_PDAC1",
+        "study": "gse212966",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "gse212966_PDAC2",
+        "study": "gse212966",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "gse212966_PDAC3",
+        "study": "gse212966",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "gse212966_PDAC4",
+        "study": "gse212966",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "gse212966_PDAC5",
+        "study": "gse212966",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "gse212966_PDAC6",
+        "study": "gse212966",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "lin2020_P02",
+        "study": "lin2020",
+        "condition": "tumour",
+        "n_cells": 109
+      },
+      {
+        "donor_id": "lin2020_P03",
+        "study": "lin2020",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "lin2020_P04",
+        "study": "lin2020",
+        "condition": "tumour",
+        "n_cells": 518
+      },
+      {
+        "donor_id": "lin2020_P05",
+        "study": "lin2020",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "lin2020_P06",
+        "study": "lin2020",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "lin2020_P07",
+        "study": "lin2020",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "lin2020_P08",
+        "study": "lin2020",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "lin2020_P09",
+        "study": "lin2020",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "lin2020_P10",
+        "study": "lin2020",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "peng2019R_T14",
+        "study": "peng2019R",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "peng2019R_T17",
+        "study": "peng2019R",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "peng2019R_T18",
+        "study": "peng2019R",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "peng2019R_T2",
+        "study": "peng2019R",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "peng2019R_T5",
+        "study": "peng2019R",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "peng2019R_T6",
+        "study": "peng2019R",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "peng2019R_T8",
+        "study": "peng2019R",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "peng2019R_T9",
+        "study": "peng2019R",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P04",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P05",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P07",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P09",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P13",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P15",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P19",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P20",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P22",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P23",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      },
+      {
+        "donor_id": "werba2023_P26",
+        "study": "werba2023",
+        "condition": "tumour",
+        "n_cells": 600
+      }
+    ]
+  },
+  "val_metrics_per_seed": {
+    "42": {
+      "val_median_intra_tg_spearman": 0.1804,
+      "val_mean_intra_tg_spearman": 0.207,
+      "val_lineage_acc_h": 0.8418,
+      "val_lineage_acc_z_shared": 0.8184,
+      "val_condition_acc_z_diff": 1.0,
+      "val_D1_spatial_margin": 1.7475,
+      "val_D2_decouple_margin": -0.0004,
+      "val_D3_comp_const_margin": 0.0144
+    },
+    "101": {
+      "val_median_intra_tg_spearman": 0.1673,
+      "val_mean_intra_tg_spearman": 0.2006,
+      "val_lineage_acc_h": 0.8604,
+      "val_lineage_acc_z_shared": 0.8221,
+      "val_condition_acc_z_diff": 1.0,
+      "val_D1_spatial_margin": 2.4612,
+      "val_D2_decouple_margin": 0.0008,
+      "val_D3_comp_const_margin": 0.0063
+    },
+    "202": {
+      "val_median_intra_tg_spearman": 0.1561,
+      "val_mean_intra_tg_spearman": 0.1807,
+      "val_lineage_acc_h": 0.8415,
+      "val_lineage_acc_z_shared": 0.8018,
+      "val_condition_acc_z_diff": 0.9994,
+      "val_D1_spatial_margin": 2.0161,
+      "val_D2_decouple_margin": -0.0,
+      "val_D3_comp_const_margin": 0.0098
+    },
+    "303": {
+      "val_median_intra_tg_spearman": 0.1778,
+      "val_mean_intra_tg_spearman": 0.2079,
+      "val_lineage_acc_h": 0.8449,
+      "val_lineage_acc_z_shared": 0.7911,
+      "val_condition_acc_z_diff": 1.0,
+      "val_D1_spatial_margin": 2.5579,
+      "val_D2_decouple_margin": 0.0007,
+      "val_D3_comp_const_margin": 0.0104
+    },
+    "404": {
+      "val_median_intra_tg_spearman": 0.2077,
+      "val_mean_intra_tg_spearman": 0.2336,
+      "val_lineage_acc_h": 0.8564,
+      "val_lineage_acc_z_shared": 0.7996,
+      "val_condition_acc_z_diff": 0.9996,
+      "val_D1_spatial_margin": 1.9404,
+      "val_D2_decouple_margin": 0.0005,
+      "val_D3_comp_const_margin": 0.0084
+    }
+  },
+  "disentanglement_audit": {
+    "n_eval_nodes": 6181.0,
+    "lineage_bal_acc_z_shared": 0.8428,
+    "lineage_bal_acc_z_diff": 0.8029,
+    "lineage_bal_acc_h": 0.8637,
+    "condition_bal_acc_z_shared": 0.8793,
+    "condition_bal_acc_z_diff": 1.0,
+    "condition_disentanglement_gain": 0.1207,
+    "study_bal_acc_z_shared": 0.595,
+    "study_bal_acc_z_diff": 0.8906,
+    "within_cond_study_bal_acc_z_diff": 0.9003,
+    "protocol_bal_acc_z_shared": null,
+    "subspace_mean_abs_crosscorr": 0.1138,
+    "subspace_max_abs_crosscorr": 0.508
+  },
+  "oncogenic_decoupling_benchmark": {
+    "valid": true,
+    "unassayed_nan_contract_ok": true,
+    "n_malignant_cells": 1291,
+    "n_healthy_ductal_cells": 287,
+    "n_nat_ductal_cells": 0,
+    "n_assayed_programs_tested": 157,
+    "n_fdr05_decoupled_programs": 133,
+    "n_donor_fdr05_decoupled_programs": 54,
+    "n_specific_decoupled_programs": 21,
+    "min_delta_effect_threshold": 0.5,
+    "pdac_control_median_abs_delta": 0.0544,
+    "non_control_median_abs_delta": 0.1499,
+    "healthy_delta_alpha_zero_verified": true,
+    "top_12_decoupled_programs": [
+      {
+        "program": "PMCH",
+        "is_pdac_control": false,
+        "mal_median_decoupling": -3.7859,
+        "healthy_ductal_median_decoupling": 0.4397,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -4.2256,
+        "mal_mean_abs_delta_alpha": 0.7735,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.0,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.002797202797202797,
+        "qvalue": 0.0,
+        "donor_qvalue": 0.009980928162746344
+      },
+      {
+        "program": "PDL2",
+        "is_pdac_control": false,
+        "mal_median_decoupling": -1.8579,
+        "healthy_ductal_median_decoupling": 0.7594,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -2.6173,
+        "mal_mean_abs_delta_alpha": 0.5912,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.0,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.002797202797202797,
+        "qvalue": 0.0,
+        "donor_qvalue": 0.009980928162746344
+      },
+      {
+        "program": "MADCAM",
+        "is_pdac_control": false,
+        "mal_median_decoupling": -1.8984,
+        "healthy_ductal_median_decoupling": 0.5955,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -2.4939,
+        "mal_mean_abs_delta_alpha": 0.7343,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.0,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.002797202797202797,
+        "qvalue": 0.0,
+        "donor_qvalue": 0.009980928162746344
+      },
+      {
+        "program": "SPP1",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.6516,
+        "healthy_ductal_median_decoupling": -1.7061,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 2.3577,
+        "mal_mean_abs_delta_alpha": 0.0453,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 1.3057669095289937e-12,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.1062937062937063,
+        "qvalue": 2.3563839631730116e-12,
+        "donor_qvalue": 0.20602607269273934
+      },
+      {
+        "program": "PTH",
+        "is_pdac_control": false,
+        "mal_median_decoupling": -1.6227,
+        "healthy_ductal_median_decoupling": 0.4897,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -2.1124,
+        "mal_mean_abs_delta_alpha": 0.6147,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.0,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.002797202797202797,
+        "qvalue": 0.0,
+        "donor_qvalue": 0.009980928162746344
+      },
+      {
+        "program": "PD-L1",
+        "is_pdac_control": true,
+        "mal_median_decoupling": -2.1983,
+        "healthy_ductal_median_decoupling": -0.1422,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -2.0561,
+        "mal_mean_abs_delta_alpha": 0.5725,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.0,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.002797202797202797,
+        "qvalue": 0.0,
+        "donor_qvalue": 0.009980928162746344
+      },
+      {
+        "program": "EPO",
+        "is_pdac_control": false,
+        "mal_median_decoupling": -1.9779,
+        "healthy_ductal_median_decoupling": 0.0216,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -1.9995,
+        "mal_mean_abs_delta_alpha": 0.7921,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.0,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.002797202797202797,
+        "qvalue": 0.0,
+        "donor_qvalue": 0.009980928162746344
+      },
+      {
+        "program": "CDH",
+        "is_pdac_control": false,
+        "mal_median_decoupling": 0.743,
+        "healthy_ductal_median_decoupling": -1.2182,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 1.9611,
+        "mal_mean_abs_delta_alpha": 0.1902,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 2.9776638068253268e-21,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.07552447552447553,
+        "qvalue": 6.3174759144807606e-21,
+        "donor_qvalue": 0.1539914630823722
+      },
+      {
+        "program": "COLLAGEN",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.811,
+        "healthy_ductal_median_decoupling": -0.9895,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 1.8006,
+        "mal_mean_abs_delta_alpha": 0.0364,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.2622431516647339,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 1.0,
+        "qvalue": 0.28791730637316937,
+        "donor_qvalue": 1.0
+      },
+      {
+        "program": "MK",
+        "is_pdac_control": false,
+        "mal_median_decoupling": 0.5833,
+        "healthy_ductal_median_decoupling": -1.0911,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 1.6744,
+        "mal_mean_abs_delta_alpha": 0.0749,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 1.1871734528767774e-07,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.9398601398601399,
+        "qvalue": 1.7751069723967053e-07,
+        "donor_qvalue": 0.9772055758810726
+      },
+      {
+        "program": "JAM",
+        "is_pdac_control": false,
+        "mal_median_decoupling": 0.8279,
+        "healthy_ductal_median_decoupling": -0.5162,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 1.344,
+        "mal_mean_abs_delta_alpha": 0.072,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.000770923332311213,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 1.0,
+        "qvalue": 0.0010086246931071705,
+        "donor_qvalue": 1.0
+      },
+      {
+        "program": "CHAD",
+        "is_pdac_control": false,
+        "mal_median_decoupling": -0.9689,
+        "healthy_ductal_median_decoupling": 0.1899,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -1.1588,
+        "mal_mean_abs_delta_alpha": 0.7959,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.0,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.002797202797202797,
+        "qvalue": 0.0,
+        "donor_qvalue": 0.009980928162746344
+      }
+    ],
+    "pdac_control_spotlight": {
+      "CEACAM": {
+        "program": "CEACAM",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.3096,
+        "healthy_ductal_median_decoupling": 0.3299,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -0.0204,
+        "mal_mean_abs_delta_alpha": 0.0784,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.004129842855036259,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.07552447552447553,
+        "qvalue": 0.005228913937424941,
+        "donor_qvalue": 0.1539914630823722
+      },
+      "EGF": {
+        "program": "EGF",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.4012,
+        "healthy_ductal_median_decoupling": 0.3211,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 0.0801,
+        "mal_mean_abs_delta_alpha": 0.0867,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 4.041356659045814e-12,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.050349650349650346,
+        "qvalue": 7.049922171891031e-12,
+        "donor_qvalue": 0.11292707292707291
+      },
+      "HGF": {
+        "program": "HGF",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.2432,
+        "healthy_ductal_median_decoupling": 0.2478,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -0.0046,
+        "mal_mean_abs_delta_alpha": 0.1174,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.9514078497886658,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.9398601398601399,
+        "qvalue": 0.9583101402490567,
+        "donor_qvalue": 0.9772055758810726
+      },
+      "IL1": {
+        "program": "IL1",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.247,
+        "healthy_ductal_median_decoupling": 0.2461,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 0.0008,
+        "mal_mean_abs_delta_alpha": 0.1038,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.1426362544298172,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.6041958041958042,
+        "qvalue": 0.16110713629842663,
+        "donor_qvalue": 0.7410839160839161
+      },
+      "LAMININ": {
+        "program": "LAMININ",
+        "is_pdac_control": true,
+        "mal_median_decoupling": -0.3954,
+        "healthy_ductal_median_decoupling": -1.0452,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 0.6498,
+        "mal_mean_abs_delta_alpha": 0.5839,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.4699678421020508,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.8251748251748252,
+        "qvalue": 0.5088617324829101,
+        "donor_qvalue": 0.9123411799468137
+      },
+      "NOTCH": {
+        "program": "NOTCH",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.5581,
+        "healthy_ductal_median_decoupling": 0.452,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 0.1061,
+        "mal_mean_abs_delta_alpha": 0.3331,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 9.057219788929227e-34,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.07552447552447553,
+        "qvalue": 2.4101415370540486e-33,
+        "donor_qvalue": 0.1539914630823722
+      },
+      "SPP1": {
+        "program": "SPP1",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.6516,
+        "healthy_ductal_median_decoupling": -1.7061,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 2.3577,
+        "mal_mean_abs_delta_alpha": 0.0453,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 1.3057669095289937e-12,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.1062937062937063,
+        "qvalue": 2.3563839631730116e-12,
+        "donor_qvalue": 0.20602607269273934
+      },
+      "TGFb": {
+        "program": "TGFb",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.4033,
+        "healthy_ductal_median_decoupling": 0.3683,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 0.0351,
+        "mal_mean_abs_delta_alpha": 0.1958,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 1.1466242885727063e-11,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.1062937062937063,
+        "qvalue": 1.978241904460603e-11,
+        "donor_qvalue": 0.20602607269273934
+      },
+      "VEGF": {
+        "program": "VEGF",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.3326,
+        "healthy_ductal_median_decoupling": 0.2755,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 0.057,
+        "mal_mean_abs_delta_alpha": 0.2923,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 4.335552625675063e-35,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.002797202797202797,
+        "qvalue": 1.173589245225836e-34,
+        "donor_qvalue": 0.009980928162746344
+      },
+      "WNT": {
+        "program": "WNT",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.5579,
+        "healthy_ductal_median_decoupling": 0.5488,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": 0.0092,
+        "mal_mean_abs_delta_alpha": 0.0786,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.04854071885347366,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.1986013986013986,
+        "qvalue": 0.05687233477608481,
+        "donor_qvalue": 0.3247960372960373
+      },
+      "ncWNT": {
+        "program": "ncWNT",
+        "is_pdac_control": true,
+        "mal_median_decoupling": 0.4738,
+        "healthy_ductal_median_decoupling": 0.4787,
+        "nat_ductal_median_decoupling": null,
+        "delta_decoupling_mal_vs_healthy": -0.0049,
+        "mal_mean_abs_delta_alpha": 0.0059,
+        "healthy_mean_abs_delta_alpha": 0.0,
+        "pvalue": 0.9949150085449219,
+        "n_mal_donors": 9,
+        "n_healthy_donors": 4,
+        "donor_pvalue": 0.5034965034965035,
+        "qvalue": 0.9949150085449219,
+        "donor_qvalue": 0.6532971161070334
+      }
+    },
+    "cptac_phospho_crosscheck": {}
+  }
+}

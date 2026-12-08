@@ -1,0 +1,1074 @@
+{
+  "schema_version": "1.0",
+  "cohort": "CPTAC-3 GDC Pancreas STAR-counts",
+  "manifest_dedup": {
+    "n_manifest_rows": 313,
+    "n_unique_file_ids": 245,
+    "n_total_paired_cases": 52,
+    "n_locked_test_paired_excluded": 16,
+    "locked_test_files_opened": 0,
+    "n_unlocked_paired_cases": 36,
+    "n_patient_endpoints": 72,
+    "n_star_files_opened": 96,
+    "role_breakdown": {
+      "development": 15,
+      "unlisted_unlocked": 13,
+      "demo": 8
+    }
+  },
+  "wxs_maf_verification": {
+    "inventory_cases_matched": 36,
+    "open_masked_maf_count": 36,
+    "has_wxs_count": 36
+  },
+  "n_assayed_programs": 223,
+  "score_definition": "lig * rec * intra per patient Tumor/NAT endpoint on aliquot-summed GDC STAR log1p(CP10K)",
+  "unlocked_paired_cases": [
+    "C3L-00017",
+    "C3L-00102",
+    "C3L-00640",
+    "C3L-00819",
+    "C3L-01039",
+    "C3L-01453",
+    "C3L-01637",
+    "C3L-01689",
+    "C3L-01703",
+    "C3L-02463",
+    "C3L-02610",
+    "C3L-02613",
+    "C3L-02888",
+    "C3L-02899",
+    "C3L-02956",
+    "C3L-03123",
+    "C3L-03348",
+    "C3L-04072",
+    "C3L-04080",
+    "C3L-04475",
+    "C3N-00198",
+    "C3N-00517",
+    "C3N-00518",
+    "C3N-01385",
+    "C3N-01719",
+    "C3N-01898",
+    "C3N-01899",
+    "C3N-02594",
+    "C3N-02696",
+    "C3N-02754",
+    "C3N-02765",
+    "C3N-02768",
+    "C3N-02930",
+    "C3N-02996",
+    "C3N-03173",
+    "C3N-03780"
+  ],
+  "n36_primary": {
+    "test": "paired sign-flip on patient-level differences (100000 random sign patterns)",
+    "unit": "patient",
+    "n_pairs": 36,
+    "exact": false,
+    "n_sign_patterns": 100000,
+    "min_attainable_p_two_sided": 9.99990000099999e-06,
+    "alpha": 0.05,
+    "primary_prespecified_panel": {
+      "panel": [
+        "TGFb",
+        "IL1",
+        "LIFR",
+        "SPP1",
+        "HGF",
+        "EGF",
+        "WNT",
+        "ncWNT",
+        "CXCL",
+        "CCL",
+        "CSF",
+        "COLLAGEN",
+        "LAMININ",
+        "FN1",
+        "NOTCH",
+        "VEGF",
+        "PD-L1",
+        "MHC-II",
+        "THBS",
+        "CEACAM"
+      ],
+      "n_panel_programs": 20,
+      "n_panel_programs_assayed": 20,
+      "panel_programs_not_assayed": [],
+      "min_discoveries_for_bh": 1,
+      "n_bh_significant": 12,
+      "n_maxT_significant": 12,
+      "n_up_in_tumour_bh": 12,
+      "n_down_in_tumour_bh": 0,
+      "programs": [
+        {
+          "program": "HGF",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.1987180652827697,
+          "median_diff_T_minus_NAT": 0.15043634502217174,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 0.001969980300196998
+        },
+        {
+          "program": "WNT",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.0026500029804689498,
+          "median_diff_T_minus_NAT": 0.002154813351808116,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "COLLAGEN",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.7379473331384361,
+          "median_diff_T_minus_NAT": 0.7087866440415382,
+          "n_pairs_tumour_higher": 33,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "LAMININ",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.843163272469408,
+          "median_diff_T_minus_NAT": 0.8188948333263397,
+          "n_pairs_tumour_higher": 35,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "FN1",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 2.368312933999631,
+          "median_diff_T_minus_NAT": 2.3507110476493835,
+          "n_pairs_tumour_higher": 33,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "THBS",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.6761246856508983,
+          "median_diff_T_minus_NAT": 0.6591315269470215,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "CEACAM",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.06745424049010278,
+          "median_diff_T_minus_NAT": 0.039531405665911734,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 0.00011999880001199988
+        },
+        {
+          "program": "EGF",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.03617557008854217,
+          "median_diff_T_minus_NAT": 0.02065747231245041,
+          "n_pairs_tumour_higher": 30,
+          "p_signflip": 1.999980000199998e-05,
+          "q_bh": 4.4444000004444406e-05,
+          "p_maxT": 0.0023799762002379974
+        },
+        {
+          "program": "NOTCH",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.025931469345879223,
+          "median_diff_T_minus_NAT": 0.028089345432817936,
+          "n_pairs_tumour_higher": 30,
+          "p_signflip": 1.999980000199998e-05,
+          "q_bh": 4.4444000004444406e-05,
+          "p_maxT": 0.00011999880001199988
+        },
+        {
+          "program": "SPP1",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 1.4805541887827631,
+          "median_diff_T_minus_NAT": 1.684216832742095,
+          "n_pairs_tumour_higher": 29,
+          "p_signflip": 2.999970000299997e-05,
+          "q_bh": 5.999940000599994e-05,
+          "p_maxT": 6.999930000699993e-05
+        },
+        {
+          "program": "ncWNT",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.017916785921746243,
+          "median_diff_T_minus_NAT": 0.015975817339494824,
+          "n_pairs_tumour_higher": 31,
+          "p_signflip": 5.999940000599994e-05,
+          "q_bh": 0.00010908981819272716,
+          "p_maxT": 0.0004199958000419996
+        },
+        {
+          "program": "TGFb",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.06937168961546074,
+          "median_diff_T_minus_NAT": 0.0773630440235138,
+          "n_pairs_tumour_higher": 27,
+          "p_signflip": 0.00037999620003799963,
+          "q_bh": 0.0006333270000633327,
+          "p_maxT": 0.0031999680003199967
+        },
+        {
+          "program": "CCL",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": -0.0027550145730906982,
+          "median_diff_T_minus_NAT": -0.002162051823688671,
+          "n_pairs_tumour_higher": 13,
+          "p_signflip": 0.04838951610483895,
+          "q_bh": 0.07444540939205992,
+          "p_maxT": 0.33564664353356466
+        },
+        {
+          "program": "CXCL",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": -0.005398323271139007,
+          "median_diff_T_minus_NAT": -0.00181688298471272,
+          "n_pairs_tumour_higher": 16,
+          "p_signflip": 0.05322946770532295,
+          "q_bh": 0.07604209672188993,
+          "p_maxT": 0.3769962300376996
+        },
+        {
+          "program": "CSF",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": -0.04064701739116572,
+          "median_diff_T_minus_NAT": -0.018370240926742554,
+          "n_pairs_tumour_higher": 16,
+          "p_signflip": 0.08833911660883391,
+          "q_bh": 0.11778548881177855,
+          "p_maxT": 0.5922340776592234
+        },
+        {
+          "program": "IL1",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.000816668105749664,
+          "median_diff_T_minus_NAT": 0.001043985364958644,
+          "n_pairs_tumour_higher": 22,
+          "p_signflip": 0.2816971830281697,
+          "q_bh": 0.35212147878521216,
+          "p_maxT": 0.9461705382946171
+        },
+        {
+          "program": "LIFR",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": -0.004502655420866277,
+          "median_diff_T_minus_NAT": 0.002839145250618458,
+          "n_pairs_tumour_higher": 20,
+          "p_signflip": 0.37916620833791664,
+          "q_bh": 0.44607789216225485,
+          "p_maxT": 0.993530064699353
+        },
+        {
+          "program": "PD-L1",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.0005905092024881418,
+          "median_diff_T_minus_NAT": 9.707305434858426e-05,
+          "n_pairs_tumour_higher": 20,
+          "p_signflip": 0.5410245897541025,
+          "q_bh": 0.6011384330601139,
+          "p_maxT": 0.999390006099939
+        },
+        {
+          "program": "VEGF",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.009536589418227473,
+          "median_diff_T_minus_NAT": 0.011923592071980238,
+          "n_pairs_tumour_higher": 21,
+          "p_signflip": 0.5774042259577404,
+          "q_bh": 0.6077939220607794,
+          "p_maxT": 0.999970000299997
+        },
+        {
+          "program": "MHC-II",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": -0.00975368153982951,
+          "median_diff_T_minus_NAT": 0.09296408295631409,
+          "n_pairs_tumour_higher": 23,
+          "p_signflip": 0.9210407895921041,
+          "q_bh": 0.921040789592104,
+          "p_maxT": 1.0
+        }
+      ]
+    },
+    "exploratory_all_programs": {
+      "n_programs_tested": 223,
+      "min_attainable_p_two_sided": 9.99990000099999e-06,
+      "bh_rank1_threshold": 0.0002242152466367713,
+      "min_discoveries_for_bh": 1,
+      "n_programs_at_min_p": null,
+      "bh_rejection_attainable": false,
+      "n_bh_significant": 93,
+      "n_maxT_significant": 49,
+      "top_by_p": [
+        {
+          "program": "FN1",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 2.368312933999631,
+          "median_diff_T_minus_NAT": 2.3507110476493835,
+          "n_pairs_tumour_higher": 33,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "PERIOSTIN",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.9460039461135037,
+          "median_diff_T_minus_NAT": 0.8455995321273804,
+          "n_pairs_tumour_higher": 35,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "LAMININ",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.843163272469408,
+          "median_diff_T_minus_NAT": 0.8188948333263397,
+          "n_pairs_tumour_higher": 35,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "COLLAGEN",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.7379473331384361,
+          "median_diff_T_minus_NAT": 0.7087866440415382,
+          "n_pairs_tumour_higher": 33,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "THBS",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.6761246856508983,
+          "median_diff_T_minus_NAT": 0.6591315269470215,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "CDH1",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.6100679840730865,
+          "median_diff_T_minus_NAT": 0.615858793258667,
+          "n_pairs_tumour_higher": 34,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "CD46",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.4978971262979839,
+          "median_diff_T_minus_NAT": 0.46405452489852905,
+          "n_pairs_tumour_higher": 33,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "HSPG",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.4799219018055333,
+          "median_diff_T_minus_NAT": 0.40862035751342773,
+          "n_pairs_tumour_higher": 27,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 0.0013399866001339987
+        },
+        {
+          "program": "AGRN",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.37123714935862356,
+          "median_diff_T_minus_NAT": 0.3279198780655861,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "SEMA7",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.20039256602224972,
+          "median_diff_T_minus_NAT": 0.17521194375876803,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "HGF",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.1987180652827697,
+          "median_diff_T_minus_NAT": 0.15043634502217174,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 0.00988990110098899
+        },
+        {
+          "program": "MK",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.159749593902638,
+          "median_diff_T_minus_NAT": 0.15478241629898548,
+          "n_pairs_tumour_higher": 35,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "ADGRE5",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.1294878997109158,
+          "median_diff_T_minus_NAT": 0.14746288902824745,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 2.999970000299997e-05
+        },
+        {
+          "program": "MPZ",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.10871461580973119,
+          "median_diff_T_minus_NAT": 0.12601737305521965,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "CEACAM",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.06745424049010278,
+          "median_diff_T_minus_NAT": 0.039531405665911734,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 0.0004699953000469995
+        },
+        {
+          "program": "CDH",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.05875664773258096,
+          "median_diff_T_minus_NAT": 0.06572050601243973,
+          "n_pairs_tumour_higher": 29,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 0.0003899961000389996
+        },
+        {
+          "program": "EPHB",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.04874092185895683,
+          "median_diff_T_minus_NAT": 0.03773297043517232,
+          "n_pairs_tumour_higher": 34,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "JAM",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.04370473840713708,
+          "median_diff_T_minus_NAT": 0.05529746040701866,
+          "n_pairs_tumour_higher": 30,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 2.999970000299997e-05
+        },
+        {
+          "program": "EPHA",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.0366784939995139,
+          "median_diff_T_minus_NAT": 0.036738214490469545,
+          "n_pairs_tumour_higher": 34,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "TRAIL",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.02129009098765285,
+          "median_diff_T_minus_NAT": 0.018996324623003602,
+          "n_pairs_tumour_higher": 31,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "NCAM",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": -0.016099069254576333,
+          "median_diff_T_minus_NAT": -0.010587484808638692,
+          "n_pairs_tumour_higher": 9,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 0.0016799832001679984
+        },
+        {
+          "program": "RANKL",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.004155590177526215,
+          "median_diff_T_minus_NAT": 0.00309424437728012,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 0.002819971800281997
+        },
+        {
+          "program": "WNT",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.0026500029804689498,
+          "median_diff_T_minus_NAT": 0.002154813351808116,
+          "n_pairs_tumour_higher": 32,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "OX40",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.0016544300434715195,
+          "median_diff_T_minus_NAT": 0.0012448628549464047,
+          "n_pairs_tumour_higher": 33,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 0.001059989400105999
+        },
+        {
+          "program": "HH",
+          "n_pairs": 36,
+          "mean_diff_T_minus_NAT": 0.001615576306853149,
+          "median_diff_T_minus_NAT": 0.0009135496766248252,
+          "n_pairs_tumour_higher": 31,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 8.259176667492584e-05,
+          "p_maxT": 0.000969990300096999
+        }
+      ]
+    }
+  },
+  "non_demo_sensitivity_n28": {
+    "test": "paired sign-flip on patient-level differences (100000 random sign patterns)",
+    "unit": "patient",
+    "n_pairs": 28,
+    "exact": false,
+    "n_sign_patterns": 100000,
+    "min_attainable_p_two_sided": 9.99990000099999e-06,
+    "alpha": 0.05,
+    "primary_prespecified_panel": {
+      "panel": [
+        "TGFb",
+        "IL1",
+        "LIFR",
+        "SPP1",
+        "HGF",
+        "EGF",
+        "WNT",
+        "ncWNT",
+        "CXCL",
+        "CCL",
+        "CSF",
+        "COLLAGEN",
+        "LAMININ",
+        "FN1",
+        "NOTCH",
+        "VEGF",
+        "PD-L1",
+        "MHC-II",
+        "THBS",
+        "CEACAM"
+      ],
+      "n_panel_programs": 20,
+      "n_panel_programs_assayed": 20,
+      "panel_programs_not_assayed": [],
+      "min_discoveries_for_bh": 1,
+      "n_bh_significant": 12,
+      "n_maxT_significant": 12,
+      "n_up_in_tumour_bh": 12,
+      "n_down_in_tumour_bh": 0,
+      "programs": [
+        {
+          "program": "HGF",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.17234192438107648,
+          "median_diff_T_minus_NAT": 0.17434020154178143,
+          "n_pairs_tumour_higher": 25,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "WNT",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.002891517617432068,
+          "median_diff_T_minus_NAT": 0.002576994273113087,
+          "n_pairs_tumour_higher": 24,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 7.999920000799993e-05
+        },
+        {
+          "program": "COLLAGEN",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.7501295789677117,
+          "median_diff_T_minus_NAT": 0.7087866440415382,
+          "n_pairs_tumour_higher": 26,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "LAMININ",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.8390629191749862,
+          "median_diff_T_minus_NAT": 0.8188948333263397,
+          "n_pairs_tumour_higher": 28,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "FN1",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 2.350939177242773,
+          "median_diff_T_minus_NAT": 2.283609688282013,
+          "n_pairs_tumour_higher": 26,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "THBS",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.6894704356257405,
+          "median_diff_T_minus_NAT": 0.6591315269470215,
+          "n_pairs_tumour_higher": 25,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "CEACAM",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.0645145405785245,
+          "median_diff_T_minus_NAT": 0.039531405665911734,
+          "n_pairs_tumour_higher": 26,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 2.8571142859999975e-05,
+          "p_maxT": 0.0017499825001749982
+        },
+        {
+          "program": "SPP1",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 1.4306877423410438,
+          "median_diff_T_minus_NAT": 1.6097250580787659,
+          "n_pairs_tumour_higher": 22,
+          "p_signflip": 0.00013999860001399987,
+          "q_bh": 0.00034999650003499967,
+          "p_maxT": 0.000989990100098999
+        },
+        {
+          "program": "ncWNT",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.02099324539137472,
+          "median_diff_T_minus_NAT": 0.021290277363732457,
+          "n_pairs_tumour_higher": 24,
+          "p_signflip": 0.00018999810001899982,
+          "q_bh": 0.00042221800004222184,
+          "p_maxT": 0.0016599834001659983
+        },
+        {
+          "program": "NOTCH",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.028432004985266497,
+          "median_diff_T_minus_NAT": 0.03235417092218995,
+          "n_pairs_tumour_higher": 23,
+          "p_signflip": 0.00022999770002299976,
+          "q_bh": 0.00045999540004599946,
+          "p_maxT": 0.0011999880001199988
+        },
+        {
+          "program": "EGF",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.035361536379371374,
+          "median_diff_T_minus_NAT": 0.024906260892748833,
+          "n_pairs_tumour_higher": 22,
+          "p_signflip": 0.0003999960000399996,
+          "q_bh": 0.0007272654546181812,
+          "p_maxT": 0.012889871101288987
+        },
+        {
+          "program": "TGFb",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.08348658709188125,
+          "median_diff_T_minus_NAT": 0.07822628505527973,
+          "n_pairs_tumour_higher": 22,
+          "p_signflip": 0.0004699953000469995,
+          "q_bh": 0.0007833255000783326,
+          "p_maxT": 0.0036999630003699963
+        },
+        {
+          "program": "CCL",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": -0.0027714342273676656,
+          "median_diff_T_minus_NAT": -0.0017896494246087968,
+          "n_pairs_tumour_higher": 10,
+          "p_signflip": 0.049029509704902954,
+          "q_bh": 0.07543001493061993,
+          "p_maxT": 0.3364666353336467
+        },
+        {
+          "program": "CXCL",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": -0.005728337163288545,
+          "median_diff_T_minus_NAT": -0.0007543863030150533,
+          "n_pairs_tumour_higher": 13,
+          "p_signflip": 0.08039919600803992,
+          "q_bh": 0.11485599429719988,
+          "p_maxT": 0.4992350076499235
+        },
+        {
+          "program": "CSF",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": -0.047708137305952344,
+          "median_diff_T_minus_NAT": -0.0045410580933094025,
+          "n_pairs_tumour_higher": 14,
+          "p_signflip": 0.1021689783102169,
+          "q_bh": 0.13622530441362252,
+          "p_maxT": 0.6443535564644354
+        },
+        {
+          "program": "IL1",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.0007939830256548573,
+          "median_diff_T_minus_NAT": 0.0012667449191212654,
+          "n_pairs_tumour_higher": 19,
+          "p_signflip": 0.42502574974250257,
+          "q_bh": 0.5312821871781283,
+          "p_maxT": 0.988610113898861
+        },
+        {
+          "program": "PD-L1",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": -0.00023849922464640777,
+          "median_diff_T_minus_NAT": 9.707305434858426e-05,
+          "n_pairs_tumour_higher": 16,
+          "p_signflip": 0.5672143278567214,
+          "q_bh": 0.6668880679614255,
+          "p_maxT": 0.999860001399986
+        },
+        {
+          "program": "LIFR",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": -0.0028331572954942074,
+          "median_diff_T_minus_NAT": 0.005321257747709751,
+          "n_pairs_tumour_higher": 16,
+          "p_signflip": 0.6319536804631953,
+          "q_bh": 0.6668880679614255,
+          "p_maxT": 1.0
+        },
+        {
+          "program": "VEGF",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.009799150716779488,
+          "median_diff_T_minus_NAT": 0.019882870838046074,
+          "n_pairs_tumour_higher": 18,
+          "p_signflip": 0.6335436645633543,
+          "q_bh": 0.6668880679614255,
+          "p_maxT": 1.0
+        },
+        {
+          "program": "MHC-II",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": -0.01929990709634564,
+          "median_diff_T_minus_NAT": 0.1260334998369217,
+          "n_pairs_tumour_higher": 19,
+          "p_signflip": 0.8901710982890171,
+          "q_bh": 0.8901710982890171,
+          "p_maxT": 1.0
+        }
+      ]
+    },
+    "exploratory_all_programs": {
+      "n_programs_tested": 223,
+      "min_attainable_p_two_sided": 9.99990000099999e-06,
+      "bh_rank1_threshold": 0.0002242152466367713,
+      "min_discoveries_for_bh": 1,
+      "n_programs_at_min_p": null,
+      "bh_rejection_attainable": false,
+      "n_bh_significant": 80,
+      "n_maxT_significant": 39,
+      "top_by_p": [
+        {
+          "program": "FN1",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 2.350939177242773,
+          "median_diff_T_minus_NAT": 2.283609688282013,
+          "n_pairs_tumour_higher": 26,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "PERIOSTIN",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.9817359376465902,
+          "median_diff_T_minus_NAT": 0.9131942964158952,
+          "n_pairs_tumour_higher": 27,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 1.999980000199998e-05
+        },
+        {
+          "program": "LAMININ",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.8390629191749862,
+          "median_diff_T_minus_NAT": 0.8188948333263397,
+          "n_pairs_tumour_higher": 28,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "COLLAGEN",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.7501295789677117,
+          "median_diff_T_minus_NAT": 0.7087866440415382,
+          "n_pairs_tumour_higher": 26,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "THBS",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.6894704356257405,
+          "median_diff_T_minus_NAT": 0.6591315269470215,
+          "n_pairs_tumour_higher": 25,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 1.999980000199998e-05
+        },
+        {
+          "program": "CDH1",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.6052533101880856,
+          "median_diff_T_minus_NAT": 0.5909258564934134,
+          "n_pairs_tumour_higher": 27,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "CD46",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.5313271290755698,
+          "median_diff_T_minus_NAT": 0.47187377512454987,
+          "n_pairs_tumour_higher": 26,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "HSPG",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.5152943735676152,
+          "median_diff_T_minus_NAT": 0.4492698907852173,
+          "n_pairs_tumour_higher": 22,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 0.004279957200427995
+        },
+        {
+          "program": "AGRN",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.37536065958972487,
+          "median_diff_T_minus_NAT": 0.34808509796857834,
+          "n_pairs_tumour_higher": 25,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 4.999950000499995e-05
+        },
+        {
+          "program": "SEMA7",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.20425627983162745,
+          "median_diff_T_minus_NAT": 0.17521194375876803,
+          "n_pairs_tumour_higher": 25,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 4.999950000499995e-05
+        },
+        {
+          "program": "HGF",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.17234192438107648,
+          "median_diff_T_minus_NAT": 0.17434020154178143,
+          "n_pairs_tumour_higher": 25,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 1.999980000199998e-05
+        },
+        {
+          "program": "MK",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.16616642269738285,
+          "median_diff_T_minus_NAT": 0.15478241629898548,
+          "n_pairs_tumour_higher": 27,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "MPZ",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.10923105383491409,
+          "median_diff_T_minus_NAT": 0.13036588951945305,
+          "n_pairs_tumour_higher": 24,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 7.999920000799993e-05
+        },
+        {
+          "program": "CEACAM",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.0645145405785245,
+          "median_diff_T_minus_NAT": 0.039531405665911734,
+          "n_pairs_tumour_higher": 26,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 0.007909920900790991
+        },
+        {
+          "program": "EPHB",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.05518183734966442,
+          "median_diff_T_minus_NAT": 0.0408029742538929,
+          "n_pairs_tumour_higher": 27,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 1.999980000199998e-05
+        },
+        {
+          "program": "EPHA",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.04014359244943729,
+          "median_diff_T_minus_NAT": 0.03889047302072868,
+          "n_pairs_tumour_higher": 28,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 9.99990000099999e-06
+        },
+        {
+          "program": "TRAIL",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.020703286246446493,
+          "median_diff_T_minus_NAT": 0.018996324623003602,
+          "n_pairs_tumour_higher": 25,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 1.999980000199998e-05
+        },
+        {
+          "program": "WNT",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.002891517617432068,
+          "median_diff_T_minus_NAT": 0.002576994273113087,
+          "n_pairs_tumour_higher": 24,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 0.0001799982000179998
+        },
+        {
+          "program": "HH",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.0019847486443203316,
+          "median_diff_T_minus_NAT": 0.0014538046089001,
+          "n_pairs_tumour_higher": 27,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 0.0008399916000839992
+        },
+        {
+          "program": "NMU",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.00043474435423515194,
+          "median_diff_T_minus_NAT": 0.00012131073185628338,
+          "n_pairs_tumour_higher": 27,
+          "p_signflip": 9.99990000099999e-06,
+          "q_bh": 0.00011149888501114989,
+          "p_maxT": 0.07121928780712193
+        },
+        {
+          "program": "RANKL",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.004185892453859553,
+          "median_diff_T_minus_NAT": 0.003441380431468133,
+          "n_pairs_tumour_higher": 25,
+          "p_signflip": 1.999980000199998e-05,
+          "q_bh": 0.00021237882859266645,
+          "p_maxT": 0.03332966670333297
+        },
+        {
+          "program": "BSP",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.012255848300355865,
+          "median_diff_T_minus_NAT": 0.005726755503928871,
+          "n_pairs_tumour_higher": 27,
+          "p_signflip": 3.999960000399996e-05,
+          "q_bh": 0.00038782220873443443,
+          "p_maxT": 0.0917290827091729
+        },
+        {
+          "program": "RESISTIN",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.006300118926844789,
+          "median_diff_T_minus_NAT": 0.0012966462527401745,
+          "n_pairs_tumour_higher": 24,
+          "p_signflip": 3.999960000399996e-05,
+          "q_bh": 0.00038782220873443443,
+          "p_maxT": 0.16160838391616084
+        },
+        {
+          "program": "JAM",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.04480866277091471,
+          "median_diff_T_minus_NAT": 0.0583291370421648,
+          "n_pairs_tumour_higher": 23,
+          "p_signflip": 4.999950000499995e-05,
+          "q_bh": 0.00046457868754645786,
+          "p_maxT": 0.0004699953000469995
+        },
+        {
+          "program": "ADGRE5",
+          "n_pairs": 28,
+          "mean_diff_T_minus_NAT": 0.10164874314380411,
+          "median_diff_T_minus_NAT": 0.09770894609391689,
+          "n_pairs_tumour_higher": 24,
+          "p_signflip": 8.99991000089999e-05,
+          "q_bh": 0.0008027919720802791,
+          "p_maxT": 0.002159978400215998
+        }
+      ]
+    }
+  }
+}

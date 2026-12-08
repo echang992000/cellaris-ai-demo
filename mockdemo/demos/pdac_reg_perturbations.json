@@ -1,0 +1,2355 @@
+{
+  "schema_version": "1.0",
+  "device": "mps",
+  "seeds": [
+    42,
+    101,
+    202,
+    303,
+    404
+  ],
+  "ensemble_perturbations": {
+    "valid": true,
+    "n_seeds": 5,
+    "n_pdac_eval_samples": 9,
+    "perturbations": {
+      "TGFb_blockade": {
+        "description": "Block TGFb L-R signaling + soften desmoplastic ECM barrier (myCAF axis)",
+        "n_seeds": 5,
+        "target_programs": [
+          "TGFb"
+        ],
+        "target_mean_delta_tg": -0.00013,
+        "target_epistemic_std": 0.00028,
+        "healthy_reversion_z_diff_mean": 1e-05,
+        "healthy_reversion_z_diff_std": 0.00084,
+        "healthy_reversion_ci95": [
+          -0.00073,
+          0.00074
+        ],
+        "healthy_reversion_sign_agreement": 0.8,
+        "bypass_residual_activity_mean": 0.49615,
+        "bypass_residual_activity_std": 0.01465,
+        "n_unanimous_shifted_programs": 2,
+        "top_suppressed_programs": [
+          {
+            "program": "RANKL",
+            "mean_delta_tg": -0.00028,
+            "epistemic_std": 0.00022,
+            "ci95_low": -0.00047,
+            "ci95_high": -9e-05,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.21,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "TRAIL",
+            "mean_delta_tg": -0.00028,
+            "epistemic_std": 0.0006,
+            "ci95_low": -0.0008,
+            "ci95_high": 0.00025,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.45,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "VEGF",
+            "mean_delta_tg": -0.00024,
+            "epistemic_std": 0.00025,
+            "ci95_low": -0.00045,
+            "ci95_high": -2e-05,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.91,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NRXN",
+            "mean_delta_tg": -0.00022,
+            "epistemic_std": 0.00037,
+            "ci95_low": -0.00054,
+            "ci95_high": 0.00011,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.57,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SELL",
+            "mean_delta_tg": -0.00018,
+            "epistemic_std": 0.00022,
+            "ci95_low": -0.00037,
+            "ci95_high": 1e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.78,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "GDNF",
+            "mean_delta_tg": -0.00017,
+            "epistemic_std": 0.00028,
+            "ci95_low": -0.00042,
+            "ci95_high": 7e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.6,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NT",
+            "mean_delta_tg": -0.00016,
+            "epistemic_std": 0.00027,
+            "ci95_low": -0.0004,
+            "ci95_high": 8e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.56,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD22",
+            "mean_delta_tg": -0.00015,
+            "epistemic_std": 0.00017,
+            "ci95_low": -0.00029,
+            "ci95_high": 0.0,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.81,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "top_compensatory_up_programs": [
+          {
+            "program": "UGRP1",
+            "mean_delta_tg": 0.00065,
+            "epistemic_std": 0.00116,
+            "ci95_low": -0.00037,
+            "ci95_high": 0.00167,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.55,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "COMPLEMENT",
+            "mean_delta_tg": 0.00038,
+            "epistemic_std": 0.0006,
+            "ci95_low": -0.00014,
+            "ci95_high": 0.00091,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.63,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "MK",
+            "mean_delta_tg": 0.00032,
+            "epistemic_std": 0.00075,
+            "ci95_low": -0.00034,
+            "ci95_high": 0.00098,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.42,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SEMA7",
+            "mean_delta_tg": 0.00032,
+            "epistemic_std": 0.00049,
+            "ci95_low": -0.00011,
+            "ci95_high": 0.00075,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.65,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "FLT3",
+            "mean_delta_tg": 0.00031,
+            "epistemic_std": 0.00051,
+            "ci95_low": -0.00013,
+            "ci95_high": 0.00076,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.61,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "OCLN",
+            "mean_delta_tg": 0.00031,
+            "epistemic_std": 0.00063,
+            "ci95_low": -0.00024,
+            "ci95_high": 0.00086,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.48,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "BTLA",
+            "mean_delta_tg": 0.00029,
+            "epistemic_std": 0.00043,
+            "ci95_low": -9e-05,
+            "ci95_high": 0.00067,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.66,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "EPHA",
+            "mean_delta_tg": 0.00029,
+            "epistemic_std": 0.00084,
+            "ci95_low": -0.00045,
+            "ci95_high": 0.00102,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.34,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "watched_target_and_bypass": {
+          "COLLAGEN": {
+            "program": "COLLAGEN",
+            "mean_delta_tg": 8e-05,
+            "epistemic_std": 0.00052,
+            "ci95_low": -0.00037,
+            "ci95_high": 0.00054,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.16,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "CXCL": {
+            "program": "CXCL",
+            "mean_delta_tg": 0.00022,
+            "epistemic_std": 0.00033,
+            "ci95_low": -7e-05,
+            "ci95_high": 0.00051,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.64,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "FN1": {
+            "program": "FN1",
+            "mean_delta_tg": -2e-05,
+            "epistemic_std": 0.00021,
+            "ci95_low": -0.0002,
+            "ci95_high": 0.00017,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.08,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "HGF": {
+            "program": "HGF",
+            "mean_delta_tg": 0.00024,
+            "epistemic_std": 0.00091,
+            "ci95_low": -0.00055,
+            "ci95_high": 0.00104,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.26,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "IL1": {
+            "program": "IL1",
+            "mean_delta_tg": 2e-05,
+            "epistemic_std": 0.00026,
+            "ci95_low": -0.00021,
+            "ci95_high": 0.00024,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.06,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "LIFR": {
+            "program": "LIFR",
+            "mean_delta_tg": 4e-05,
+            "epistemic_std": 0.00011,
+            "ci95_low": -6e-05,
+            "ci95_high": 0.00014,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.32,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "SPP1": {
+            "program": "SPP1",
+            "mean_delta_tg": 1e-05,
+            "epistemic_std": 0.00051,
+            "ci95_low": -0.00043,
+            "ci95_high": 0.00046,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.03,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "TGFb": {
+            "program": "TGFb",
+            "mean_delta_tg": -0.00013,
+            "epistemic_std": 0.00028,
+            "ci95_low": -0.00038,
+            "ci95_high": 0.00011,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.47,
+            "is_target": true,
+            "is_bypass_watch": false
+          }
+        }
+      },
+      "IL1_LIFR_blockade": {
+        "description": "Block IL1 + LIFR iCAF NFkB/STAT3 inflammatory signaling",
+        "n_seeds": 5,
+        "target_programs": [
+          "IL1",
+          "LIFR"
+        ],
+        "target_mean_delta_tg": -8e-05,
+        "target_epistemic_std": 0.00015,
+        "healthy_reversion_z_diff_mean": 0.00023,
+        "healthy_reversion_z_diff_std": 0.00042,
+        "healthy_reversion_ci95": [
+          -0.00014,
+          0.00061
+        ],
+        "healthy_reversion_sign_agreement": 0.8,
+        "bypass_residual_activity_mean": 0.45333,
+        "bypass_residual_activity_std": 0.01684,
+        "n_unanimous_shifted_programs": 0,
+        "top_suppressed_programs": [
+          {
+            "program": "CD39",
+            "mean_delta_tg": -0.00021,
+            "epistemic_std": 0.00025,
+            "ci95_low": -0.00043,
+            "ci95_high": 1e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.82,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CHEMERIN",
+            "mean_delta_tg": -0.0002,
+            "epistemic_std": 0.00021,
+            "ci95_low": -0.00039,
+            "ci95_high": -1e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.89,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD70",
+            "mean_delta_tg": -0.00018,
+            "epistemic_std": 0.00033,
+            "ci95_low": -0.00047,
+            "ci95_high": 0.0001,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.54,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "RANKL",
+            "mean_delta_tg": -0.00015,
+            "epistemic_std": 0.0005,
+            "ci95_low": -0.00059,
+            "ci95_high": 0.00029,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.29,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SLURP",
+            "mean_delta_tg": -0.00015,
+            "epistemic_std": 0.00028,
+            "ci95_low": -0.00039,
+            "ci95_high": 9e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.52,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "IFN-II",
+            "mean_delta_tg": -0.00014,
+            "epistemic_std": 0.00024,
+            "ci95_low": -0.00034,
+            "ci95_high": 7e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.56,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "RELN",
+            "mean_delta_tg": -0.00014,
+            "epistemic_std": 0.00019,
+            "ci95_low": -0.00031,
+            "ci95_high": 3e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.71,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "LAMININ",
+            "mean_delta_tg": -0.00013,
+            "epistemic_std": 0.00023,
+            "ci95_low": -0.00033,
+            "ci95_high": 7e-05,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.55,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "top_compensatory_up_programs": [
+          {
+            "program": "OCLN",
+            "mean_delta_tg": 0.0003,
+            "epistemic_std": 0.00027,
+            "ci95_low": 7e-05,
+            "ci95_high": 0.00054,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.08,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NGF",
+            "mean_delta_tg": 0.00029,
+            "epistemic_std": 0.00027,
+            "ci95_low": 5e-05,
+            "ci95_high": 0.00053,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.01,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NODAL",
+            "mean_delta_tg": 0.00029,
+            "epistemic_std": 0.00034,
+            "ci95_low": -1e-05,
+            "ci95_high": 0.00059,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.83,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "VISFATIN",
+            "mean_delta_tg": 0.00029,
+            "epistemic_std": 0.00033,
+            "ci95_low": -0.0,
+            "ci95_high": 0.00058,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.84,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "PTPRM",
+            "mean_delta_tg": 0.00027,
+            "epistemic_std": 0.00026,
+            "ci95_low": 3e-05,
+            "ci95_high": 0.0005,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.97,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "UGRP1",
+            "mean_delta_tg": 0.00027,
+            "epistemic_std": 0.00039,
+            "ci95_low": -7e-05,
+            "ci95_high": 0.00061,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.67,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD6",
+            "mean_delta_tg": 0.00026,
+            "epistemic_std": 0.00034,
+            "ci95_low": -4e-05,
+            "ci95_high": 0.00056,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.74,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SCT",
+            "mean_delta_tg": 0.00026,
+            "epistemic_std": 0.00028,
+            "ci95_low": 1e-05,
+            "ci95_high": 0.00051,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.89,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "watched_target_and_bypass": {
+          "CCL": {
+            "program": "CCL",
+            "mean_delta_tg": 4e-05,
+            "epistemic_std": 0.00022,
+            "ci95_low": -0.00015,
+            "ci95_high": 0.00023,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.16,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "CXCL": {
+            "program": "CXCL",
+            "mean_delta_tg": 4e-05,
+            "epistemic_std": 0.00015,
+            "ci95_low": -9e-05,
+            "ci95_high": 0.00018,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.27,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "IL1": {
+            "program": "IL1",
+            "mean_delta_tg": -9e-05,
+            "epistemic_std": 0.00014,
+            "ci95_low": -0.00021,
+            "ci95_high": 4e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.56,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "IL6": {
+            "program": "IL6",
+            "mean_delta_tg": 0.00013,
+            "epistemic_std": 0.00021,
+            "ci95_low": -6e-05,
+            "ci95_high": 0.00031,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.58,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "LIFR": {
+            "program": "LIFR",
+            "mean_delta_tg": -7e-05,
+            "epistemic_std": 0.00028,
+            "ci95_low": -0.00031,
+            "ci95_high": 0.00018,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.23,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "SPP1": {
+            "program": "SPP1",
+            "mean_delta_tg": 4e-05,
+            "epistemic_std": 0.0004,
+            "ci95_low": -0.00031,
+            "ci95_high": 0.00039,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.1,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "TGFb": {
+            "program": "TGFb",
+            "mean_delta_tg": 3e-05,
+            "epistemic_std": 0.00024,
+            "ci95_low": -0.00018,
+            "ci95_high": 0.00024,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.12,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "TNF": {
+            "program": "TNF",
+            "mean_delta_tg": 5e-05,
+            "epistemic_std": 0.00029,
+            "ci95_low": -0.0002,
+            "ci95_high": 0.00031,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.17,
+            "is_target": false,
+            "is_bypass_watch": true
+          }
+        }
+      },
+      "CXCL_blockade": {
+        "description": "Block CXCL/CXCR4 stromal immune-exclusion chemokine axis",
+        "n_seeds": 5,
+        "target_programs": [
+          "CXCL"
+        ],
+        "target_mean_delta_tg": -0.00023,
+        "target_epistemic_std": 0.00042,
+        "healthy_reversion_z_diff_mean": 0.00023,
+        "healthy_reversion_z_diff_std": 0.00028,
+        "healthy_reversion_ci95": [
+          -1e-05,
+          0.00048
+        ],
+        "healthy_reversion_sign_agreement": 0.8,
+        "bypass_residual_activity_mean": 0.41261,
+        "bypass_residual_activity_std": 0.02175,
+        "n_unanimous_shifted_programs": 4,
+        "top_suppressed_programs": [
+          {
+            "program": "MPZ",
+            "mean_delta_tg": -0.00034,
+            "epistemic_std": 0.00053,
+            "ci95_low": -0.00081,
+            "ci95_high": 0.00013,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.63,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD70",
+            "mean_delta_tg": -0.00031,
+            "epistemic_std": 0.00025,
+            "ci95_low": -0.00052,
+            "ci95_high": -9e-05,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.2,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD40",
+            "mean_delta_tg": -0.0003,
+            "epistemic_std": 0.00027,
+            "ci95_low": -0.00054,
+            "ci95_high": -7e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.09,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "EGF",
+            "mean_delta_tg": -0.0003,
+            "epistemic_std": 0.0002,
+            "ci95_low": -0.00048,
+            "ci95_high": -0.00012,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.42,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "TGFb",
+            "mean_delta_tg": -0.0003,
+            "epistemic_std": 0.00025,
+            "ci95_low": -0.00052,
+            "ci95_high": -9e-05,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.17,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          {
+            "program": "CD39",
+            "mean_delta_tg": -0.00029,
+            "epistemic_std": 0.00035,
+            "ci95_low": -0.0006,
+            "ci95_high": 2e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.79,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "ncWNT",
+            "mean_delta_tg": -0.00029,
+            "epistemic_std": 0.00015,
+            "ci95_low": -0.00042,
+            "ci95_high": -0.00016,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.79,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SEMATOSTATIN",
+            "mean_delta_tg": -0.00028,
+            "epistemic_std": 0.00026,
+            "ci95_low": -0.00051,
+            "ci95_high": -6e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.06,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "top_compensatory_up_programs": [
+          {
+            "program": "SAA",
+            "mean_delta_tg": 0.00029,
+            "epistemic_std": 0.00038,
+            "ci95_low": -5e-05,
+            "ci95_high": 0.00062,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.73,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "MELANOCORTIN",
+            "mean_delta_tg": 0.00021,
+            "epistemic_std": 0.00023,
+            "ci95_low": 1e-05,
+            "ci95_high": 0.00041,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.87,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SELE",
+            "mean_delta_tg": 0.00021,
+            "epistemic_std": 0.00028,
+            "ci95_low": -4e-05,
+            "ci95_high": 0.00046,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.72,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD6",
+            "mean_delta_tg": 0.0002,
+            "epistemic_std": 0.00047,
+            "ci95_low": -0.00021,
+            "ci95_high": 0.00062,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.42,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "JAM",
+            "mean_delta_tg": 0.00018,
+            "epistemic_std": 0.0004,
+            "ci95_low": -0.00017,
+            "ci95_high": 0.00052,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.44,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "WNT",
+            "mean_delta_tg": 0.00018,
+            "epistemic_std": 0.00058,
+            "ci95_low": -0.00033,
+            "ci95_high": 0.00068,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.3,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD46",
+            "mean_delta_tg": 0.00016,
+            "epistemic_std": 0.00013,
+            "ci95_low": 4e-05,
+            "ci95_high": 0.00027,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.1,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "PTN",
+            "mean_delta_tg": 0.00016,
+            "epistemic_std": 0.00035,
+            "ci95_low": -0.00015,
+            "ci95_high": 0.00047,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.43,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "watched_target_and_bypass": {
+          "CCL": {
+            "program": "CCL",
+            "mean_delta_tg": 4e-05,
+            "epistemic_std": 0.00023,
+            "ci95_low": -0.00017,
+            "ci95_high": 0.00024,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.16,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "CXCL": {
+            "program": "CXCL",
+            "mean_delta_tg": -0.00023,
+            "epistemic_std": 0.00042,
+            "ci95_low": -0.00059,
+            "ci95_high": 0.00014,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.54,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "IL1": {
+            "program": "IL1",
+            "mean_delta_tg": 3e-05,
+            "epistemic_std": 0.00014,
+            "ci95_low": -0.0001,
+            "ci95_high": 0.00016,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.2,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "PD-L1": {
+            "program": "PD-L1",
+            "mean_delta_tg": -0.00018,
+            "epistemic_std": 0.00017,
+            "ci95_low": -0.00033,
+            "ci95_high": -3e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 1.0,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "SPP1": {
+            "program": "SPP1",
+            "mean_delta_tg": -0.0,
+            "epistemic_std": 0.00021,
+            "ci95_low": -0.00019,
+            "ci95_high": 0.00018,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.01,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "TGFb": {
+            "program": "TGFb",
+            "mean_delta_tg": -0.0003,
+            "epistemic_std": 0.00025,
+            "ci95_low": -0.00052,
+            "ci95_high": -9e-05,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.17,
+            "is_target": false,
+            "is_bypass_watch": true
+          }
+        }
+      },
+      "SPP1_blockade": {
+        "description": "Block SPP1+ TAM stroma-immune exclusion axis",
+        "n_seeds": 5,
+        "target_programs": [
+          "SPP1"
+        ],
+        "target_mean_delta_tg": -0.00013,
+        "target_epistemic_std": 0.0006,
+        "healthy_reversion_z_diff_mean": 0.00072,
+        "healthy_reversion_z_diff_std": 0.0009,
+        "healthy_reversion_ci95": [
+          -7e-05,
+          0.00151
+        ],
+        "healthy_reversion_sign_agreement": 0.8,
+        "bypass_residual_activity_mean": 0.45047,
+        "bypass_residual_activity_std": 0.0116,
+        "n_unanimous_shifted_programs": 6,
+        "top_suppressed_programs": [
+          {
+            "program": "CD48",
+            "mean_delta_tg": -0.00056,
+            "epistemic_std": 0.00038,
+            "ci95_low": -0.00089,
+            "ci95_high": -0.00023,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.46,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD70",
+            "mean_delta_tg": -0.00049,
+            "epistemic_std": 0.00031,
+            "ci95_low": -0.00076,
+            "ci95_high": -0.00021,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.51,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "RESISTIN",
+            "mean_delta_tg": -0.00042,
+            "epistemic_std": 0.00059,
+            "ci95_low": -0.00093,
+            "ci95_high": 0.0001,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.69,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "IL12",
+            "mean_delta_tg": -0.00041,
+            "epistemic_std": 0.00046,
+            "ci95_low": -0.00081,
+            "ci95_high": -1e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.87,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "EPHA",
+            "mean_delta_tg": -0.0004,
+            "epistemic_std": 0.00075,
+            "ci95_low": -0.00106,
+            "ci95_high": 0.00026,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.53,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "APP",
+            "mean_delta_tg": -0.00039,
+            "epistemic_std": 0.00023,
+            "ci95_low": -0.00059,
+            "ci95_high": -0.00019,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.63,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CSF",
+            "mean_delta_tg": -0.00036,
+            "epistemic_std": 0.00033,
+            "ci95_low": -0.00065,
+            "ci95_high": -6e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.04,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          {
+            "program": "EPGN",
+            "mean_delta_tg": -0.00036,
+            "epistemic_std": 0.00048,
+            "ci95_low": -0.00077,
+            "ci95_high": 6e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.74,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "top_compensatory_up_programs": [
+          {
+            "program": "CLEC",
+            "mean_delta_tg": 0.00046,
+            "epistemic_std": 0.00044,
+            "ci95_low": 7e-05,
+            "ci95_high": 0.00085,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.02,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NCAM",
+            "mean_delta_tg": 0.00038,
+            "epistemic_std": 0.00038,
+            "ci95_low": 5e-05,
+            "ci95_high": 0.00072,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.97,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NPR2",
+            "mean_delta_tg": 0.00033,
+            "epistemic_std": 0.00051,
+            "ci95_low": -0.00011,
+            "ci95_high": 0.00078,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.64,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "GRN",
+            "mean_delta_tg": 0.00032,
+            "epistemic_std": 0.00064,
+            "ci95_low": -0.00024,
+            "ci95_high": 0.00088,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.5,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "LCK",
+            "mean_delta_tg": 0.00031,
+            "epistemic_std": 0.00061,
+            "ci95_low": -0.00023,
+            "ci95_high": 0.00085,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.5,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NGF",
+            "mean_delta_tg": 0.0003,
+            "epistemic_std": 0.00043,
+            "ci95_low": -8e-05,
+            "ci95_high": 0.00068,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.67,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD22",
+            "mean_delta_tg": 0.00028,
+            "epistemic_std": 0.00015,
+            "ci95_low": 0.00015,
+            "ci95_high": 0.00041,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.75,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "PVR",
+            "mean_delta_tg": 0.00028,
+            "epistemic_std": 0.00041,
+            "ci95_low": -8e-05,
+            "ci95_high": 0.00063,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.66,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "watched_target_and_bypass": {
+          "CCL": {
+            "program": "CCL",
+            "mean_delta_tg": -0.0003,
+            "epistemic_std": 0.00034,
+            "ci95_low": -0.0006,
+            "ci95_high": -1e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.87,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "CSF": {
+            "program": "CSF",
+            "mean_delta_tg": -0.00036,
+            "epistemic_std": 0.00033,
+            "ci95_low": -0.00065,
+            "ci95_high": -6e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.04,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "CXCL": {
+            "program": "CXCL",
+            "mean_delta_tg": 1e-05,
+            "epistemic_std": 0.00023,
+            "ci95_low": -0.00019,
+            "ci95_high": 0.00021,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.05,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "FN1": {
+            "program": "FN1",
+            "mean_delta_tg": 8e-05,
+            "epistemic_std": 0.00026,
+            "ci95_low": -0.00014,
+            "ci95_high": 0.00031,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.3,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "SPP1": {
+            "program": "SPP1",
+            "mean_delta_tg": -0.00013,
+            "epistemic_std": 0.0006,
+            "ci95_low": -0.00066,
+            "ci95_high": 0.00039,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.22,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "TGFb": {
+            "program": "TGFb",
+            "mean_delta_tg": 0.00028,
+            "epistemic_std": 0.00049,
+            "ci95_low": -0.00015,
+            "ci95_high": 0.0007,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.56,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "THBS": {
+            "program": "THBS",
+            "mean_delta_tg": 0.00025,
+            "epistemic_std": 0.00039,
+            "ci95_low": -9e-05,
+            "ci95_high": 0.0006,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.63,
+            "is_target": false,
+            "is_bypass_watch": true
+          }
+        }
+      },
+      "EGF_monotherapy_CAF_bypass": {
+        "description": "Block extracellular EGF/EGFR L-R alone (leaves constitutive KRAS + CAF RTK bypass intact)",
+        "n_seeds": 5,
+        "target_programs": [
+          "EGF"
+        ],
+        "target_mean_delta_tg": -0.0,
+        "target_epistemic_std": 0.00016,
+        "healthy_reversion_z_diff_mean": -0.00042,
+        "healthy_reversion_z_diff_std": 0.00086,
+        "healthy_reversion_ci95": [
+          -0.00118,
+          0.00033
+        ],
+        "healthy_reversion_sign_agreement": 0.6,
+        "bypass_residual_activity_mean": 0.43303,
+        "bypass_residual_activity_std": 0.00868,
+        "n_unanimous_shifted_programs": 0,
+        "top_suppressed_programs": [
+          {
+            "program": "MK",
+            "mean_delta_tg": -0.00034,
+            "epistemic_std": 0.00048,
+            "ci95_low": -0.00076,
+            "ci95_high": 8e-05,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.69,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "GITRL",
+            "mean_delta_tg": -0.00028,
+            "epistemic_std": 0.00049,
+            "ci95_low": -0.00071,
+            "ci95_high": 0.00015,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.55,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "WNT",
+            "mean_delta_tg": -0.00028,
+            "epistemic_std": 0.00059,
+            "ci95_low": -0.0008,
+            "ci95_high": 0.00023,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.48,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD6",
+            "mean_delta_tg": -0.00027,
+            "epistemic_std": 0.0006,
+            "ci95_low": -0.0008,
+            "ci95_high": 0.00026,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.44,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SEMA7",
+            "mean_delta_tg": -0.00026,
+            "epistemic_std": 0.00054,
+            "ci95_low": -0.00073,
+            "ci95_high": 0.00022,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.47,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "TENASCIN",
+            "mean_delta_tg": -0.00026,
+            "epistemic_std": 0.0004,
+            "ci95_low": -0.00061,
+            "ci95_high": 0.0001,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.62,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "MADCAM",
+            "mean_delta_tg": -0.00024,
+            "epistemic_std": 0.00047,
+            "ci95_low": -0.00065,
+            "ci95_high": 0.00017,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.49,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "UGRP1",
+            "mean_delta_tg": -0.00024,
+            "epistemic_std": 0.00078,
+            "ci95_low": -0.00092,
+            "ci95_high": 0.00044,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.3,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "top_compensatory_up_programs": [
+          {
+            "program": "GH",
+            "mean_delta_tg": 0.00037,
+            "epistemic_std": 0.00059,
+            "ci95_low": -0.00015,
+            "ci95_high": 0.00088,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.61,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "GDNF",
+            "mean_delta_tg": 0.00032,
+            "epistemic_std": 0.00062,
+            "ci95_low": -0.00022,
+            "ci95_high": 0.00086,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.5,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "IFN-II",
+            "mean_delta_tg": 0.00031,
+            "epistemic_std": 0.00065,
+            "ci95_low": -0.00025,
+            "ci95_high": 0.00088,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.48,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "MIF",
+            "mean_delta_tg": 0.00024,
+            "epistemic_std": 0.00048,
+            "ci95_low": -0.00018,
+            "ci95_high": 0.00067,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.5,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CHEMERIN",
+            "mean_delta_tg": 0.0002,
+            "epistemic_std": 0.00029,
+            "ci95_low": -5e-05,
+            "ci95_high": 0.00045,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.66,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SN",
+            "mean_delta_tg": 0.00019,
+            "epistemic_std": 0.00021,
+            "ci95_low": 1e-05,
+            "ci95_high": 0.00038,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.87,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "XCR",
+            "mean_delta_tg": 0.00018,
+            "epistemic_std": 0.00013,
+            "ci95_low": 6e-05,
+            "ci95_high": 0.0003,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.26,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "PRL",
+            "mean_delta_tg": 0.00017,
+            "epistemic_std": 0.00012,
+            "ci95_low": 6e-05,
+            "ci95_high": 0.00028,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.27,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "watched_target_and_bypass": {
+          "EGF": {
+            "program": "EGF",
+            "mean_delta_tg": -0.0,
+            "epistemic_std": 0.00016,
+            "ci95_low": -0.00014,
+            "ci95_high": 0.00013,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.03,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "FGF": {
+            "program": "FGF",
+            "mean_delta_tg": 2e-05,
+            "epistemic_std": 0.00019,
+            "ci95_low": -0.00015,
+            "ci95_high": 0.00019,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.11,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "GAS": {
+            "program": "GAS",
+            "mean_delta_tg": -3e-05,
+            "epistemic_std": 0.00016,
+            "ci95_low": -0.00017,
+            "ci95_high": 0.00011,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.17,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "HGF": {
+            "program": "HGF",
+            "mean_delta_tg": -0.00019,
+            "epistemic_std": 0.00052,
+            "ci95_low": -0.00064,
+            "ci95_high": 0.00027,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.35,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "IGF": {
+            "program": "IGF",
+            "mean_delta_tg": -0.00015,
+            "epistemic_std": 0.00026,
+            "ci95_low": -0.00038,
+            "ci95_high": 9e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.53,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "IL6": {
+            "program": "IL6",
+            "mean_delta_tg": -5e-05,
+            "epistemic_std": 0.00017,
+            "ci95_low": -0.00021,
+            "ci95_high": 0.0001,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.3,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "NRG": {
+            "program": "NRG",
+            "mean_delta_tg": -9e-05,
+            "epistemic_std": 0.0003,
+            "ci95_low": -0.00036,
+            "ci95_high": 0.00018,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.29,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "SPP1": {
+            "program": "SPP1",
+            "mean_delta_tg": -7e-05,
+            "epistemic_std": 0.00025,
+            "ci95_low": -0.00029,
+            "ci95_high": 0.00015,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.26,
+            "is_target": false,
+            "is_bypass_watch": true
+          }
+        }
+      },
+      "EGF_plus_HGF_dual_blockade": {
+        "description": "Co-block EGF + CAF-derived HGF/MET RTK bypass with intracellular MAPK suppression",
+        "n_seeds": 5,
+        "target_programs": [
+          "EGF",
+          "HGF"
+        ],
+        "target_mean_delta_tg": -0.00026,
+        "target_epistemic_std": 0.00049,
+        "healthy_reversion_z_diff_mean": -0.00028,
+        "healthy_reversion_z_diff_std": 0.0013,
+        "healthy_reversion_ci95": [
+          -0.00142,
+          0.00086
+        ],
+        "healthy_reversion_sign_agreement": 0.6,
+        "bypass_residual_activity_mean": 0.4078,
+        "bypass_residual_activity_std": 0.00839,
+        "n_unanimous_shifted_programs": 6,
+        "top_suppressed_programs": [
+          {
+            "program": "MADCAM",
+            "mean_delta_tg": -0.00054,
+            "epistemic_std": 0.00065,
+            "ci95_low": -0.00111,
+            "ci95_high": 2e-05,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.83,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "MK",
+            "mean_delta_tg": -0.00052,
+            "epistemic_std": 0.00075,
+            "ci95_low": -0.00118,
+            "ci95_high": 0.00013,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.69,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "UGRP1",
+            "mean_delta_tg": -0.00051,
+            "epistemic_std": 0.00124,
+            "ci95_low": -0.00159,
+            "ci95_high": 0.00058,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.41,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SEMA7",
+            "mean_delta_tg": -0.00044,
+            "epistemic_std": 0.00086,
+            "ci95_low": -0.0012,
+            "ci95_high": 0.00031,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.51,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "WNT",
+            "mean_delta_tg": -0.00042,
+            "epistemic_std": 0.00111,
+            "ci95_low": -0.00139,
+            "ci95_high": 0.00055,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.38,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          {
+            "program": "GITRL",
+            "mean_delta_tg": -0.00039,
+            "epistemic_std": 0.00076,
+            "ci95_low": -0.00106,
+            "ci95_high": 0.00027,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.51,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "HGF",
+            "mean_delta_tg": -0.00038,
+            "epistemic_std": 0.00078,
+            "ci95_low": -0.00106,
+            "ci95_high": 0.0003,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.48,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "L1CAM",
+            "mean_delta_tg": -0.00036,
+            "epistemic_std": 0.00068,
+            "ci95_low": -0.00095,
+            "ci95_high": 0.00024,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.51,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "top_compensatory_up_programs": [
+          {
+            "program": "GH",
+            "mean_delta_tg": 0.00049,
+            "epistemic_std": 0.00078,
+            "ci95_low": -0.00019,
+            "ci95_high": 0.00118,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.63,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "GDNF",
+            "mean_delta_tg": 0.00039,
+            "epistemic_std": 0.00077,
+            "ci95_low": -0.00029,
+            "ci95_high": 0.00106,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.5,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "MIF",
+            "mean_delta_tg": 0.00037,
+            "epistemic_std": 0.00055,
+            "ci95_low": -0.00012,
+            "ci95_high": 0.00085,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.65,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "IFN-II",
+            "mean_delta_tg": 0.00035,
+            "epistemic_std": 0.00079,
+            "ci95_low": -0.00035,
+            "ci95_high": 0.00104,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.43,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SN",
+            "mean_delta_tg": 0.00033,
+            "epistemic_std": 0.00032,
+            "ci95_low": 5e-05,
+            "ci95_high": 0.00061,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.01,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "TIGIT",
+            "mean_delta_tg": 0.0003,
+            "epistemic_std": 0.00028,
+            "ci95_low": 5e-05,
+            "ci95_high": 0.00055,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.02,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD39",
+            "mean_delta_tg": 0.00026,
+            "epistemic_std": 0.00036,
+            "ci95_low": -6e-05,
+            "ci95_high": 0.00057,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.7,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NCAM",
+            "mean_delta_tg": 0.00025,
+            "epistemic_std": 0.00023,
+            "ci95_low": 4e-05,
+            "ci95_high": 0.00045,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.01,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "watched_target_and_bypass": {
+          "EGF": {
+            "program": "EGF",
+            "mean_delta_tg": -0.00015,
+            "epistemic_std": 0.00036,
+            "ci95_low": -0.00046,
+            "ci95_high": 0.00017,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.39,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "FGF": {
+            "program": "FGF",
+            "mean_delta_tg": 0.00017,
+            "epistemic_std": 0.00011,
+            "ci95_low": 7e-05,
+            "ci95_high": 0.00026,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.39,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "GAS": {
+            "program": "GAS",
+            "mean_delta_tg": -6e-05,
+            "epistemic_std": 0.00022,
+            "ci95_low": -0.00025,
+            "ci95_high": 0.00013,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.28,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "HGF": {
+            "program": "HGF",
+            "mean_delta_tg": -0.00038,
+            "epistemic_std": 0.00078,
+            "ci95_low": -0.00106,
+            "ci95_high": 0.0003,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.48,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "IGF": {
+            "program": "IGF",
+            "mean_delta_tg": -0.00017,
+            "epistemic_std": 0.0004,
+            "ci95_low": -0.00052,
+            "ci95_high": 0.00018,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.42,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "IL6": {
+            "program": "IL6",
+            "mean_delta_tg": 4e-05,
+            "epistemic_std": 0.00025,
+            "ci95_low": -0.00018,
+            "ci95_high": 0.00026,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.14,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "NRG": {
+            "program": "NRG",
+            "mean_delta_tg": -0.00012,
+            "epistemic_std": 0.00041,
+            "ci95_low": -0.00048,
+            "ci95_high": 0.00024,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.28,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "SPP1": {
+            "program": "SPP1",
+            "mean_delta_tg": -0.00012,
+            "epistemic_std": 0.00044,
+            "ci95_low": -0.00051,
+            "ci95_high": 0.00027,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.27,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "WNT": {
+            "program": "WNT",
+            "mean_delta_tg": -0.00042,
+            "epistemic_std": 0.00111,
+            "ci95_low": -0.00139,
+            "ci95_high": 0.00055,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.38,
+            "is_target": false,
+            "is_bypass_watch": true
+          }
+        }
+      },
+      "PDL1_monotherapy": {
+        "description": "Block PD-L1 immune checkpoint L-R interaction alone",
+        "n_seeds": 5,
+        "target_programs": [
+          "PD-L1"
+        ],
+        "target_mean_delta_tg": -3e-05,
+        "target_epistemic_std": 9e-05,
+        "healthy_reversion_z_diff_mean": 0.00019,
+        "healthy_reversion_z_diff_std": 0.0002,
+        "healthy_reversion_ci95": [
+          1e-05,
+          0.00036
+        ],
+        "healthy_reversion_sign_agreement": 1.0,
+        "bypass_residual_activity_mean": 0.5522,
+        "bypass_residual_activity_std": 0.0147,
+        "n_unanimous_shifted_programs": 46,
+        "top_suppressed_programs": [
+          {
+            "program": "MHC-II",
+            "mean_delta_tg": -0.00013,
+            "epistemic_std": 0.00011,
+            "ci95_low": -0.00022,
+            "ci95_high": -3e-05,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.03,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD22",
+            "mean_delta_tg": -0.00011,
+            "epistemic_std": 0.00017,
+            "ci95_low": -0.00026,
+            "ci95_high": 4e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.58,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "RANKL",
+            "mean_delta_tg": -0.0001,
+            "epistemic_std": 0.00029,
+            "ci95_low": -0.00035,
+            "ci95_high": 0.00015,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.34,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "BAFF",
+            "mean_delta_tg": -7e-05,
+            "epistemic_std": 0.00026,
+            "ci95_low": -0.0003,
+            "ci95_high": 0.00016,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.25,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD39",
+            "mean_delta_tg": -7e-05,
+            "epistemic_std": 0.00017,
+            "ci95_low": -0.00022,
+            "ci95_high": 8e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.37,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "MIF",
+            "mean_delta_tg": -6e-05,
+            "epistemic_std": 0.0002,
+            "ci95_low": -0.00024,
+            "ci95_high": 0.00012,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.27,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "XCR",
+            "mean_delta_tg": -6e-05,
+            "epistemic_std": 0.00013,
+            "ci95_low": -0.00018,
+            "ci95_high": 6e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.41,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD70",
+            "mean_delta_tg": -4e-05,
+            "epistemic_std": 0.00027,
+            "ci95_low": -0.00028,
+            "ci95_high": 0.00019,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.16,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "top_compensatory_up_programs": [
+          {
+            "program": "UGRP1",
+            "mean_delta_tg": 0.00053,
+            "epistemic_std": 0.00027,
+            "ci95_low": 0.0003,
+            "ci95_high": 0.00077,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.93,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NGF",
+            "mean_delta_tg": 0.0004,
+            "epistemic_std": 0.0001,
+            "ci95_low": 0.00031,
+            "ci95_high": 0.00049,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 3.62,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "FLT3",
+            "mean_delta_tg": 0.00037,
+            "epistemic_std": 0.00016,
+            "ci95_low": 0.00022,
+            "ci95_high": 0.00051,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 2.13,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CALCR",
+            "mean_delta_tg": 0.00036,
+            "epistemic_std": 0.00019,
+            "ci95_low": 0.0002,
+            "ci95_high": 0.00053,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.84,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "EPHA",
+            "mean_delta_tg": 0.00036,
+            "epistemic_std": 0.00024,
+            "ci95_low": 0.00015,
+            "ci95_high": 0.00057,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.45,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "OCLN",
+            "mean_delta_tg": 0.00036,
+            "epistemic_std": 0.00024,
+            "ci95_low": 0.00015,
+            "ci95_high": 0.00057,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.47,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SPP1",
+            "mean_delta_tg": 0.00036,
+            "epistemic_std": 6e-05,
+            "ci95_low": 0.00031,
+            "ci95_high": 0.00041,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 5.02,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          {
+            "program": "COLLAGEN",
+            "mean_delta_tg": 0.00035,
+            "epistemic_std": 0.00015,
+            "ci95_low": 0.00021,
+            "ci95_high": 0.00048,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 2.13,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "watched_target_and_bypass": {
+          "CXCL": {
+            "program": "CXCL",
+            "mean_delta_tg": 3e-05,
+            "epistemic_std": 8e-05,
+            "ci95_low": -3e-05,
+            "ci95_high": 0.0001,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.39,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "GALECTIN": {
+            "program": "GALECTIN",
+            "mean_delta_tg": 0.00017,
+            "epistemic_std": 0.00015,
+            "ci95_low": 3e-05,
+            "ci95_high": 0.00031,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 1.03,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "PD-L1": {
+            "program": "PD-L1",
+            "mean_delta_tg": -3e-05,
+            "epistemic_std": 9e-05,
+            "ci95_low": -0.00011,
+            "ci95_high": 5e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.28,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "SPP1": {
+            "program": "SPP1",
+            "mean_delta_tg": 0.00036,
+            "epistemic_std": 6e-05,
+            "ci95_low": 0.00031,
+            "ci95_high": 0.00041,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 5.02,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "TGFb": {
+            "program": "TGFb",
+            "mean_delta_tg": 0.00023,
+            "epistemic_std": 0.0001,
+            "ci95_low": 0.00015,
+            "ci95_high": 0.00032,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 2.11,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "TIGIT": {
+            "program": "TIGIT",
+            "mean_delta_tg": 0.00027,
+            "epistemic_std": 0.00031,
+            "ci95_low": 0.0,
+            "ci95_high": 0.00054,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.85,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "VISTA": {
+            "program": "VISTA",
+            "mean_delta_tg": 0.0,
+            "epistemic_std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "seed_sign_agreement": 0.0,
+            "epistemic_snr": 0.0,
+            "is_target": false,
+            "is_bypass_watch": true
+          }
+        }
+      },
+      "TGFb_plus_PDL1_combo": {
+        "description": "Dual stromal TGFb/ECM barrier + PD-L1 checkpoint co-blockade",
+        "n_seeds": 5,
+        "target_programs": [
+          "TGFb",
+          "PD-L1"
+        ],
+        "target_mean_delta_tg": 8e-05,
+        "target_epistemic_std": 0.00022,
+        "healthy_reversion_z_diff_mean": 0.0002,
+        "healthy_reversion_z_diff_std": 0.00103,
+        "healthy_reversion_ci95": [
+          -0.0007,
+          0.0011
+        ],
+        "healthy_reversion_sign_agreement": 0.6,
+        "bypass_residual_activity_mean": 0.51846,
+        "bypass_residual_activity_std": 0.01436,
+        "n_unanimous_shifted_programs": 5,
+        "top_suppressed_programs": [
+          {
+            "program": "RANKL",
+            "mean_delta_tg": -0.00038,
+            "epistemic_std": 0.00048,
+            "ci95_low": -0.0008,
+            "ci95_high": 4e-05,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.78,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "TRAIL",
+            "mean_delta_tg": -0.0003,
+            "epistemic_std": 0.00076,
+            "ci95_low": -0.00096,
+            "ci95_high": 0.00036,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.39,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD22",
+            "mean_delta_tg": -0.00026,
+            "epistemic_std": 0.00029,
+            "ci95_low": -0.00052,
+            "ci95_high": 0.0,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.84,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SELL",
+            "mean_delta_tg": -0.00019,
+            "epistemic_std": 0.00039,
+            "ci95_low": -0.00053,
+            "ci95_high": 0.00015,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.47,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "VEGF",
+            "mean_delta_tg": -0.00018,
+            "epistemic_std": 0.00034,
+            "ci95_low": -0.00047,
+            "ci95_high": 0.00012,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.5,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD39",
+            "mean_delta_tg": -0.00015,
+            "epistemic_std": 0.0005,
+            "ci95_low": -0.00059,
+            "ci95_high": 0.00028,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.3,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "IFN-II",
+            "mean_delta_tg": -0.00015,
+            "epistemic_std": 0.00026,
+            "ci95_low": -0.00038,
+            "ci95_high": 8e-05,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.56,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SLURP",
+            "mean_delta_tg": -0.00014,
+            "epistemic_std": 0.00051,
+            "ci95_low": -0.00058,
+            "ci95_high": 0.00031,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.26,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "top_compensatory_up_programs": [
+          {
+            "program": "UGRP1",
+            "mean_delta_tg": 0.0012,
+            "epistemic_std": 0.00138,
+            "ci95_low": -1e-05,
+            "ci95_high": 0.00241,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.86,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "FLT3",
+            "mean_delta_tg": 0.00069,
+            "epistemic_std": 0.0006,
+            "ci95_low": 0.00017,
+            "ci95_high": 0.00122,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.13,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "NGF",
+            "mean_delta_tg": 0.00068,
+            "epistemic_std": 0.00073,
+            "ci95_low": 4e-05,
+            "ci95_high": 0.00132,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.92,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "OCLN",
+            "mean_delta_tg": 0.00068,
+            "epistemic_std": 0.00079,
+            "ci95_low": -2e-05,
+            "ci95_high": 0.00138,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.85,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "SEMA7",
+            "mean_delta_tg": 0.00066,
+            "epistemic_std": 0.00059,
+            "ci95_low": 0.00015,
+            "ci95_high": 0.00118,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 1.11,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "EPHA",
+            "mean_delta_tg": 0.00065,
+            "epistemic_std": 0.00093,
+            "ci95_low": -0.00017,
+            "ci95_high": 0.00147,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.69,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "COMPLEMENT",
+            "mean_delta_tg": 0.00062,
+            "epistemic_std": 0.00078,
+            "ci95_low": -6e-05,
+            "ci95_high": 0.0013,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.79,
+            "is_target": false,
+            "is_bypass_watch": false
+          },
+          {
+            "program": "CD6",
+            "mean_delta_tg": 0.0006,
+            "epistemic_std": 0.00073,
+            "ci95_low": -4e-05,
+            "ci95_high": 0.00124,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.81,
+            "is_target": false,
+            "is_bypass_watch": false
+          }
+        ],
+        "watched_target_and_bypass": {
+          "CXCL": {
+            "program": "CXCL",
+            "mean_delta_tg": 0.00025,
+            "epistemic_std": 0.00033,
+            "ci95_low": -4e-05,
+            "ci95_high": 0.00054,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.74,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "GALECTIN": {
+            "program": "GALECTIN",
+            "mean_delta_tg": 0.00035,
+            "epistemic_std": 0.00045,
+            "ci95_low": -5e-05,
+            "ci95_high": 0.00075,
+            "seed_sign_agreement": 1.0,
+            "epistemic_snr": 0.76,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "HGF": {
+            "program": "HGF",
+            "mean_delta_tg": 0.00045,
+            "epistemic_std": 0.00104,
+            "ci95_low": -0.00047,
+            "ci95_high": 0.00136,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.43,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "IL1": {
+            "program": "IL1",
+            "mean_delta_tg": 6e-05,
+            "epistemic_std": 0.00028,
+            "ci95_low": -0.00018,
+            "ci95_high": 0.00031,
+            "seed_sign_agreement": 0.6,
+            "epistemic_snr": 0.22,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "PD-L1": {
+            "program": "PD-L1",
+            "mean_delta_tg": 5e-05,
+            "epistemic_std": 9e-05,
+            "ci95_low": -3e-05,
+            "ci95_high": 0.00013,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.49,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "SPP1": {
+            "program": "SPP1",
+            "mean_delta_tg": 0.00039,
+            "epistemic_std": 0.00045,
+            "ci95_low": -0.0,
+            "ci95_high": 0.00079,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.85,
+            "is_target": false,
+            "is_bypass_watch": true
+          },
+          "TGFb": {
+            "program": "TGFb",
+            "mean_delta_tg": 0.00012,
+            "epistemic_std": 0.00037,
+            "ci95_low": -0.0002,
+            "ci95_high": 0.00044,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.31,
+            "is_target": true,
+            "is_bypass_watch": false
+          },
+          "TIGIT": {
+            "program": "TIGIT",
+            "mean_delta_tg": 0.00014,
+            "epistemic_std": 0.00063,
+            "ci95_low": -0.00041,
+            "ci95_high": 0.00069,
+            "seed_sign_agreement": 0.8,
+            "epistemic_snr": 0.22,
+            "is_target": false,
+            "is_bypass_watch": true
+          }
+        }
+      }
+    },
+    "key_therapeutic_contrasts": {
+      "caf_rtk_bypass_escape_egf_vs_egf_hgf": {
+        "mono_reversion_z_diff": -0.00042,
+        "dual_reversion_z_diff": -0.00028,
+        "delta_reversion_dual_minus_mono": 0.00014,
+        "mono_bypass_residual_activity": 0.43303,
+        "dual_bypass_residual_activity": 0.4078,
+        "bypass_reduction_by_dual_hgf_blockade": 0.02523
+      },
+      "stromal_checkpoint_synergy_pdl1_vs_tgfb_pdl1": {
+        "pdl1_mono_reversion_z_diff": 0.00019,
+        "tgfb_pdl1_combo_reversion_z_diff": 0.0002,
+        "delta_reversion_combo_minus_mono": 1e-05
+      }
+    }
+  },
+  "natural_contrast_validation": {
+    "valid": true,
+    "natural_contrast_validations": {
+      "TGFb_blockade": {
+        "anchor_program": "TGFb",
+        "n_low_vs_high_nodes": 1350.0,
+        "pred_vs_natural_low_minus_high_spearman": 0.0631,
+        "sign_agreement_frac_all_programs": 0.3846,
+        "target_axis_negative_concordance": true
+      },
+      "IL1_LIFR_blockade": {
+        "anchor_program": "IL1",
+        "n_low_vs_high_nodes": 1350.0,
+        "pred_vs_natural_low_minus_high_spearman": -0.0743,
+        "sign_agreement_frac_all_programs": 0.3516,
+        "target_axis_negative_concordance": true
+      },
+      "CXCL_blockade": {
+        "anchor_program": "CXCL",
+        "n_low_vs_high_nodes": 1350.0,
+        "pred_vs_natural_low_minus_high_spearman": 0.0797,
+        "sign_agreement_frac_all_programs": 0.6484,
+        "target_axis_negative_concordance": true
+      },
+      "SPP1_blockade": {
+        "anchor_program": "SPP1",
+        "n_low_vs_high_nodes": 1350.0,
+        "pred_vs_natural_low_minus_high_spearman": 0.1093,
+        "sign_agreement_frac_all_programs": 0.5165,
+        "target_axis_negative_concordance": true
+      },
+      "EGF_plus_HGF_dual_blockade": {
+        "anchor_program": "HGF",
+        "n_low_vs_high_nodes": 1350.0,
+        "pred_vs_natural_low_minus_high_spearman": 0.2697,
+        "sign_agreement_frac_all_programs": 0.6154,
+        "target_axis_negative_concordance": true
+      }
+    }
+  }
+}
