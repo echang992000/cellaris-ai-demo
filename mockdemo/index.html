@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cellaris AI Demo · Human Pancreas &amp; PDAC (CPTAC-3 N=36)</title>
-  <link rel="stylesheet" href="design.css">
+  <link rel="stylesheet" href="styles.css?v=2026-12-01">
+  <link rel="stylesheet" href="design.css?v=2026-12-04">
 </head>
 <body>
   <div id="preview-gate" class="preview-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
@@ -27,58 +28,59 @@
     </div>
   </div>
 
-  <header class="topbar">
-    <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">☰</button>
-    <div class="crumb" id="crumb">Samples</div>
-    <div class="global-search" id="global-search">
-      <label class="search">
-        <span data-icon="search"></span>
-        <input class="input" id="global-search-input" type="search" placeholder="Search genes, gene sets, metabolic pathways…" aria-label="Search genes, gene sets, metabolic pathways, or cell types" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="global-search-results" aria-autocomplete="list">
-        <kbd class="search-kbd" aria-hidden="true">/</kbd>
-      </label>
-      <div class="gs-pop hidden" id="global-search-results" role="listbox" aria-label="Search suggestions"></div>
-    </div>
-    <div class="top-actions">
-      <button class="btn btn-secondary hidden" id="demo-return" data-action="demo">PDAC demo</button>
-      <button class="btn btn-secondary" data-action="methods"><span data-icon="book"></span> Methods &amp; Data Credits</button>
-      <button class="btn btn-secondary" data-action="export"><span data-icon="download"></span> Export</button>
-      <button class="btn btn-secondary" data-action="import"><span data-icon="upload"></span> Import JSON</button>
-      <input type="file" id="result-file" accept=".json,application/json" hidden>
-      <button class="btn btn-primary" data-action="new"><span data-icon="upload"></span> New analysis</button>
-    </div>
-  </header>
+  <div class="app" id="app-shell" inert aria-hidden="true">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#samples" data-view="samples" aria-label="Cellaris AI Demo home">
+        <img src="assets/logo.svg" alt=""><span class="brand-name">Cellaris<span>AI</span></span>
+      </a>
+      <button class="btn btn-primary btn-block" data-action="new"><span data-icon="upload"></span> New analysis</button>
+      <nav class="nav" aria-label="Views">
+        <div class="nav-section">Explorer</div>
+        <button class="nav-item active" data-view="samples"><span data-icon="samples"></span> Samples</button>
+        <button class="nav-item" data-view="genes"><span data-icon="genes"></span> Genes</button>
+        <button class="nav-item" data-view="pathways"><span data-icon="signaling"></span> Pathways</button>
+        <button class="nav-item" data-view="metabolism"><span data-icon="pathways"></span> Metabolism <span class="nav-count" id="pathway-count"></span></button>
+        <button class="nav-item" data-view="pdacreg"><span data-icon="compare"></span> PDAC-Reg Signaling &amp; Trajectory</button>
+        <div class="nav-section">Resources</div>
+        <button class="nav-item" data-action="methods"><span data-icon="methods"></span> Methods &amp; Data Credits</button>
+        <button class="nav-item" data-action="guide"><span data-icon="info"></span> Guide</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="dataset-card">
+          <div class="label">Active dataset</div>
+          <b id="dataset-name">PDAC demo · CPTAC-3</b>
+          <small id="dataset-meta">72 bulk samples · 36 patients</small>
+          <button class="btn btn-secondary btn-block hidden" id="demo-return" data-action="demo">PDAC demo</button>
+        </div>
+        <button class="worker-status" data-action="worker"><span class="dot"></span><span id="worker-label">Workspace not connected</span></button>
+        <button class="link-btn" data-action="import">Import JSON</button>
+      </div>
+    </aside>
 
-  <aside class="sidebar" id="sidebar">
-    <div class="brand"><span class="brand-mark"></span> Cellaris AI <small style="font-weight:400;color:var(--ink-3)">Demo</small></div>
-    <div class="dataset">
-      <div class="dataset-label">Active dataset</div>
-      <div class="dataset-name" id="dataset-name">PDAC demo · CPTAC-3</div>
-      <div class="dataset-meta" id="dataset-meta">72 bulk samples · 36 patients</div>
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+        <div class="crumbs">Cellaris AI Demo <span aria-hidden="true">/</span> <b id="crumb">Samples</b></div>
+        <div class="global-search" id="global-search">
+          <label class="search">
+            <span data-icon="search"></span>
+            <input class="input" id="global-search-input" aria-keyshortcuts="/" type="search" placeholder="Search genes, gene sets, metabolic pathways…" aria-label="Search genes, gene sets, metabolic pathways, or cell types" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="global-search-results" aria-autocomplete="list">
+          </label>
+          <div class="global-search-pop hidden" id="global-search-results" role="listbox" aria-label="Search suggestions"></div>
+        </div>
+        <div class="top-actions">
+          <button class="btn btn-secondary" data-action="methods"><span data-icon="book"></span> Methods &amp; Data Credits</button>
+          <button class="btn btn-secondary" data-action="export"><span data-icon="download"></span> Export</button>
+          <input type="file" id="result-file" accept=".json,application/json" hidden>
+        </div>
+      </header>
+      <main id="view" class="view" tabindex="-1"></main>
+      <footer class="footer">
+        <span>Cellaris AI Demo · Human pancreas &amp; PDAC (CPTAC-3 N=36 unlocked pairs)<span id="build-label"></span></span>
+        <span id="footer-links">Reactome Release 97 Metabolism (CC BY 4.0) · Built-in PDAC demo &amp; workspace upload</span>
+      </footer>
     </div>
-    <nav class="nav" aria-label="Views">
-      <div class="nav-label">Explorer</div>
-      <button class="nav-item active" data-view="samples"><span data-icon="samples"></span> Samples</button>
-      <button class="nav-item" data-view="genes"><span data-icon="genes"></span> Genes</button>
-      <button class="nav-item" data-view="pathways"><span data-icon="signaling"></span> Pathways</button>
-      <button class="nav-item" data-view="metabolism"><span data-icon="pathways"></span> Metabolism <span class="badge" id="pathway-count"></span></button>
-      <button class="nav-item" data-view="pdacreg"><span data-icon="compare"></span> PDAC-Reg Signaling &amp; Trajectory</button>
-      <div class="nav-label">Resources</div>
-      <button class="nav-item" data-action="methods"><span data-icon="methods"></span> Methods &amp; Data Credits</button>
-      <button class="nav-item" data-action="guide"><span data-icon="info"></span> Guide</button>
-    </nav>
-    <div class="sidebar-foot">
-      <button class="btn btn-secondary btn-sm" style="width:100%" data-action="worker"><span data-icon="server"></span> Connect workspace</button>
-      <div id="worker-badge" class="note" style="margin:6px 0 0;font-size:11px">Not connected · viewing built-in PDAC demo</div>
-    </div>
-  </aside>
-
-  <main class="main">
-    <div id="view"></div>
-    <footer class="footer">
-      <span>Cellaris AI Demo · Human pancreas &amp; PDAC (CPTAC-3 N=36 unlocked pairs)<span id="build-label"></span></span>
-      <span id="footer-links">Reactome Release 97 Metabolism (CC BY 4.0) · Built-in PDAC demo &amp; workspace upload</span>
-    </footer>
-  </main>
+  </div>
 
   <div id="cellaris-tooltip" role="tooltip" aria-hidden="true"></div>
   <div id="modal-root"></div>
