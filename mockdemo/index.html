@@ -6,7 +6,7 @@
   <title>Cellaris AI Demo · Human Pancreas &amp; PDAC (CPTAC-3 N=36)</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=2026-12-01">
-  <link rel="stylesheet" href="design.css?v=2026-12-04">
+  <link rel="stylesheet" href="design.css?v=2026-12-09">
 </head>
 <body>
   <div id="preview-gate" class="preview-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
@@ -61,7 +61,7 @@
     <div class="main">
       <header class="topbar">
         <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">☰</button>
-        <div class="crumbs">Cellaris AI Demo <span aria-hidden="true">/</span> <b id="crumb">Samples</b></div>
+        <div class="crumbs"><span class="crumb-root">Cellaris AI Demo <span aria-hidden="true">/</span> </span><b id="crumb">Samples</b></div>
         <div class="global-search" id="global-search">
           <label class="search">
             <span data-icon="search"></span>
@@ -70,6 +70,7 @@
           <div class="global-search-pop hidden" id="global-search-results" role="listbox" aria-label="Search suggestions"></div>
         </div>
         <div class="top-actions">
+          <button class="btn btn-secondary compare-launch-btn" id="topbar-compare-btn" data-action="compare-toggle" aria-expanded="false"><span data-icon="compare"></span> Compare (up to 4)</button>
           <button class="btn btn-secondary" data-action="methods"><span data-icon="book"></span> Methods &amp; Data Credits</button>
           <button class="btn btn-secondary" data-action="export"><span data-icon="download"></span> Export</button>
           <input type="file" id="result-file" accept=".json,application/json" hidden>
