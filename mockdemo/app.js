@@ -73,14 +73,28 @@ const state = {
   lit: { type: null, conn: null, filter: 'genes' },
   cmp: { collection: 'H', setSearch: '', setLimit: 40, geneSearch: '', geneLimit: 60, genePage: 0, genePageSize: 50, gene: null, set: null, comp: null },
   pdacreg: { sub: 'signaling', xeniumFilter: 'all', trajWithFib: false, trajProg: 'LAMININ', pertSel: null },
+  showWxs: /[?&]wxs=(1|true)/i.test(location.search),
   compare: {
-    open: false, mode: 'patients',
-    patients: [], unifiedTypes: [], refTypes: [], genes: [], sets: [], metabolism: [],
-    query: '', patientGenePanel: 'pdac', patientSignalCol: 'PROGENY',
-    geneExprBy: 'tissue', geneRatioBy: 'all', metScale: 'activity',
-    kpGeneA: 'KRAS', kpGeneB: 'PPIA', kpQueryA: '', kpQueryB: '', kpStage: 'all', kpModality: 'rna', kpTissue: 'both',
-    kpColorBy: 'tissue', kpRatioBy: 'all', kpGroupDim: 'stage', kpGroupCats: [],
+    open: false, mode: 'genes',
+    /* Cohort-powered Genes tab (2-gene direct default, up to 4 genes) */
+    genes: ['KRAS', 'PPIA'], geneQueryA: '', geneQueryB: '', geneQueryExtra: '', geneAddOpen: false,
+    geneModality: 'rna', geneTissue: 'both', geneStrat: 'stage', geneFilter: 'all', geneDistView: 'ratio',
+    /* Cohort-powered Cell Types tab (2-type direct default, up to 4 types) */
+    ctAtlas: 'unified', ctTypes: ['malignant', 'CAF'], ctRefTypes: ['stellate', 'acinar'],
+    ctTissue: 'both', ctStrat: 'stage', ctFilter: 'all',
+    /* Cohort-powered Pathways tab (2-pathway direct default, up to 4 pathways) */
+    pwSource: 'metabolism', pwMet: [], pwSets: [], pwScale: 'activity',
+    /* Selected outlier highlight from clicking any cohort dot */
+    outlierPatient: null,
+    /* Legacy aliases kept synced for clean deep-links/back-compat */
+    patients: [], unifiedTypes: [], refTypes: [], sets: [], metabolism: [],
+    query: '', patientGenePanel: 'divergent',
   },
+  samplesCmp: {
+    open: false, sub: 'diff', atlas: 'unified', genePanel: 'divergent',
+    facetStage: 'all', facetSex: 'all', facetGrade: 'all', facetAge: 'all', facetCov: 'all', facetKras: 'all',
+  },
+  compStratum: 'stage',
   sort: {}, groups: {}, demoRaw: null,
   compView: 'samples', compStage: 'group', healthyView: 'markers', lookup: { q: '', gene: null, all: false }, spatial: { section: null, regions: false }, globalSearch: { q: '', open: false, idx: -1 },
   worker: { url: localStorage.getItem('cellaris-worker-url') || '', token: '', ready: false, info: null },
@@ -420,6 +434,7 @@ function pageHead(eyebrow, title, text, actions = '', scope = '') {
   return `<div class="page-head"><div><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1>${scope ? `<div class="page-scope" data-page-scope>${esc(scope)}</div>` : ''}${text ? `<p>${text}</p>` : ''}</div>${actions}</div>`;
 }
 const isDemoData = d => (d || state.data)?.origin === 'demo';
+const wxsEnabled = (d = state.data) => Boolean(state.showWxs && d?.mutationsUrl);
 function viewsFor() {}
 const absentNote = (key, text) => `<p class="note" data-absent="${key}">${esc(text)}</p>`;
 function render() {
@@ -438,6 +453,14 @@ function render() {
   if (cmpBtn) {
     cmpBtn.classList.toggle('active', !!state.compare.open);
     cmpBtn.setAttribute('aria-expanded', state.compare.open ? 'true' : 'false');
+  }
+  const wxsBtn = $('#wxs-toggle'), wxsPill = $('#wxs-pill');
+  if (wxsBtn) {
+    const hasMut = !!d?.mutationsUrl;
+    wxsBtn.classList.toggle('hidden', !hasMut);
+    wxsBtn.classList.toggle('active', wxsEnabled(d));
+    wxsBtn.setAttribute('aria-pressed', wxsEnabled(d) ? 'true' : 'false');
+    if (wxsPill) wxsPill.textContent = wxsEnabled(d) ? 'On' : 'Off';
   }
   $('#view').innerHTML = `${compareStudioHtml(d)}${(views[state.view] || viewSamples)()}`;
   generalRestoreTyped();
@@ -959,6 +982,7 @@ function surfaceRuleNote(d, sym) {
   return `<p class="note" data-surface-rule>${esc(r.S.meta.rule)} ${esc(r.S.meta.caveat || '')} Source: UniProtKB/Swiss-Prot release ${esc(r.S.meta.uniprotRelease)}, entry <a href="https://www.uniprot.org/uniprotkb/${encodeURIComponent(r.acc)}/entry" target="_blank" rel="noopener">${esc(r.acc)}</a>; license CC BY 4.0.</p>`;
 }
 function somaticMutationNote(d, sym) {
+  if (!wxsEnabled(d)) return '';
   if (!d.mutations && d.mutationsUrl && !String(d.lazy.mutations || '').startsWith('error')) ensureLazy('mutations', checkMutations);
   const M = d.mutations; if (!M) return '';
   const pts = M.patients, nTot = pts.length, rec = M.genes?.[sym], called = new Map((rec?.cases || []).map(([p, aa]) => [p, aa]));
@@ -1780,8 +1804,9 @@ function viewSamples() {
     <div class="card-body">${cv === 'groups' ? compositionCompare(c, { body: true }) : stacked}</div></section>`;
   const _sf = cohortFacts(d), _sScope = `${plural(_sf.n, 'bulk sample')}${_sf.groups.length ? ` (${_sf.groups.map(([g, k]) => `${num(k)} ${generalGroupInText(g)}`).join(', ')}${_sf.patients ? `, ${plural(_sf.patients, 'patient')}` : ''})` : ''} · 12-type Tumor Unified & 9-type healthy pancreas reference`;
   return `${pageHead(VIEWS.samples, 'Samples, composition & single-cell map', `Paired 36-patient CPTAC-3 PDAC vs adjacent pancreas cohort (72 samples; 0 locked cases): 12-type Tumor Unified deconvolution (EPIC primary & Top-3 Consensus Median), 9-type Baron healthy pancreas projection, and estimated single-cell profiles. Select a column header to sort or a sample to inspect its details.${ctx.selection ? ` ${esc(ctx.selection)}` : ''}`,
-    `<div class="controls">${c && byGroup ? `<span class="note" style="margin:0">Groups compared on the bulk samples: ${esc(generalVs(c))}</span>` : ''}<button type="button" class="btn btn-secondary" data-cmp-launch="patients">${icon('compare')} Compare patients (≤4)</button><button type="button" class="btn btn-secondary" data-cmp-launch="unifiedTypes">Compare cell types (≤4)</button><button class="btn btn-secondary" data-action="exportcomposition">${icon('download')} CSV</button></div>`, _sScope)}
+    `<div class="controls">${c && byGroup ? `<span class="note" style="margin:0">Groups compared on the bulk samples: ${esc(generalVs(c))}</span>` : ''}<button type="button" class="btn btn-secondary" data-cmp-launch="patients">${icon('compare')} Compare patients</button><button type="button" class="btn btn-secondary" data-cmp-launch="cellTypes">Compare cell types</button><button class="btn btn-secondary" data-action="exportcomposition">${icon('download')} CSV</button></div>`, _sScope)}
   ${oodBanner(d)}
+  ${samplesPatientCompareCard(d)}
   ${unifiedCompositionCard(d)}
   ${d.metabolic ? `<div class="grid two samples-top section">${mapCard(d)}${compositionMeansCard(d)}</div>` : compositionMeansCard(d)}
   ${String(d.lazy.healthy || '').startsWith('error') ? '<div class="alert warn section" id="healthy-error">The comparison with healthy pancreas (healthy reference cells on the map, cell types next to the reference cells, bulk samples next to healthy pancreas) could not be loaded. Reload the page to try again.</div>' : ''}
@@ -2193,12 +2218,12 @@ function markerMethodNote(d, n) {
 function viewGenes() {
   const d = state.data, c = d.comparison, rowsAll = geneRows(d), types = d.cellTypes, hasDE = !!c;
   if (d.geneLookupUrl && !d.geneLookup && !d.lazy.geneLookup) ensureLazy('geneLookup', checkLookup);   /* full comparison, cell types and names of every tested gene */
-  if (d.mutationsUrl && !d.mutations && !d.lazy.mutations) ensureLazy('mutations', checkMutations);
+  if (wxsEnabled(d) && !d.mutations && !d.lazy.mutations) ensureLazy('mutations', checkMutations);
   if (!c && d.comparisonUrl && !String(d.lazy.comparison || '').startsWith('error')) ensureLazy('comparison', checkComparison);
   const intro = `${hasDE ? 'Genes that differ between the two groups of bulk samples, and the' : 'The'} mean estimated expression of ${isDemoData(d) ? 'pancreatic and PDAC marker genes' : 'marker genes'} in each cell type of the estimated single-cell profiles. Select a column header to sort and a gene to see its plots on the right.`;
   const _gf = cohortFacts(d), _gScope = hasDE ? `${generalVs(c)}, ${_gf.patients ? `${plural(_gf.patients, 'patient')}, ` : ''}bulk samples${rowsAll.length ? `; marker genes: all ${num(_gf.n)} samples pooled` : ''}` : `All ${num(_gf.n)} samples pooled`;
   const head = pageHead(VIEWS.genes, hasDE ? 'Differential expression and marker genes' : 'Marker genes across cell types', intro,
-    `<div class="controls"><button type="button" class="btn btn-secondary" data-cmp-launch="genes">${icon('compare')} Compare genes (≤4)</button><button type="button" class="btn btn-secondary" data-cmp-launch="krasPpia">Gene pair (3 prototypes)</button>${hasDE ? `<button class="btn btn-secondary" data-action="exportde" title="Values are rounded as shown on this site (3 decimals; p values to 3 significant digits). The results download has full precision.">${icon('download')} Differential expression${tissue_exports_count(tissue_exports_part('de'))} (CSV)</button>` : ''}${rowsAll.length ? `<button class="btn btn-secondary" data-action="exportgenes">${icon('download')} Marker genes (CSV)</button>` : ''}</div>`, _gScope);
+    `<div class="controls"><button type="button" class="btn btn-secondary" data-cmp-launch="genes">${icon('compare')} Compare genes</button>${hasDE ? `<button class="btn btn-secondary" data-action="exportde" title="Values are rounded as shown on this site (3 decimals; p values to 3 significant digits). The results download has full precision.">${icon('download')} Differential expression${tissue_exports_count(tissue_exports_part('de'))} (CSV)</button>` : ''}${rowsAll.length ? `<button class="btn btn-secondary" data-action="exportgenes">${icon('download')} Marker genes (CSV)</button>` : ''}</div>`, _gScope);
   if (!rowsAll.length && !hasDE) return `${head}<div class="card"><div class="empty">This result does not include marker-gene summaries.</div></div>`;
   let deBlock = '';
   if (hasDE) {
@@ -3105,6 +3130,30 @@ const STAGE_GROUPS = [
   { key: 'II', label: 'Stage II', color: '#d55e00', re: /^II[A-C]?$/i },
   { key: 'III-IV', label: 'Stage III or IV', color: '#7a5af8', re: /^(III|IV)[A-C]?$/i },
 ];
+const SEX_GROUPS = [
+  { key: 'Female', label: 'Female', color: '#7a5af8' },
+  { key: 'Male', label: 'Male', color: '#0e7490' },
+];
+const AGE_GROUPS = [
+  { key: '<60', label: 'Age <60', color: '#009e73', test: a => Number.isFinite(a) && a < 60 },
+  { key: '60-69', label: 'Age 60–69', color: '#d55e00', test: a => Number.isFinite(a) && a >= 60 && a < 70 },
+  { key: '70+', label: 'Age ≥70', color: '#7a5af8', test: a => Number.isFinite(a) && a >= 70 },
+];
+const GRADE_GROUPS = [
+  { key: 'G1-G2', label: 'Grade G1–G2', color: '#009e73', test: g => /^G[12]$/i.test(g) },
+  { key: 'G3', label: 'Grade G3', color: '#d55e00', test: g => /^G3$/i.test(g) },
+];
+const ageBucketKey = age => {
+  const n = Number(age);
+  if (!Number.isFinite(n)) return 'none';
+  return n < 60 ? '<60' : n < 70 ? '60-69' : '70+';
+};
+const gradeGroupKey = g => {
+  const s = String(g || '').trim().toUpperCase();
+  if (s === 'G1' || s === 'G2') return 'G1-G2';
+  if (s === 'G3' || s === 'G4') return 'G3';
+  return 'none';
+};
 const STAGE_MIN_N = 10;
 function stageGroupsOf(d, c) {
   const st = s => cleanStage(s.meta?.Stage), test = (d?.samples || []).filter(s => c.samples?.[s.id] === c.test);
@@ -3116,18 +3165,35 @@ function stageGroupsOf(d, c) {
   const none = test.filter(s => !STAGE_GROUPS.some(g => g.re.test(st(s))));
   return [...groups, { key: 'none', label: 'Stage not recorded', color: '#98a2b3', samples: none }].filter(g => g.samples.length > 0);
 }
-function stageLead(groups, unit) {
+function clinicalGroupsOf(d, c, dim = 'stage') {
+  if (dim === 'stage') return stageGroupsOf(d, c);
+  const test = (d?.samples || []).filter(s => c.samples?.[s.id] === c.test);
+  if (dim === 'sex') {
+    return SEX_GROUPS.map(g => ({ ...g, samples: test.filter(s => cleanMetaDisplay(s.meta?.Sex, '') === g.key) })).filter(g => g.samples.length > 0);
+  }
+  if (dim === 'age') {
+    return AGE_GROUPS.map(g => ({ ...g, samples: test.filter(s => g.test(Number(s.meta?.Age))) })).filter(g => g.samples.length > 0);
+  }
+  if (dim === 'grade') {
+    return GRADE_GROUPS.map(g => ({ ...g, samples: test.filter(s => g.test(String(s.meta?.Grade || '').trim())) })).filter(g => g.samples.length > 0);
+  }
+  return stageGroupsOf(d, c);
+}
+function stageLead(groups, unit, dimLabel = 'stage') {
   const staged = groups.filter(g => g.key !== 'none'), small = staged.filter(g => g.samples.length < STAGE_MIN_N);
   if (!small.length) return '';
-  return `<b>${small.length === staged.length ? `Too few ${unit}s per stage for a comparison.` : `Too few ${unit}s in ${small.map(g => g.label.replace(/^Stage/, 'stage')).join(' and ')} for a comparison.`}</b> `;
+  return `<b>${small.length === staged.length ? `Too few ${unit}s per ${dimLabel} for a comparison.` : `Too few ${unit}s in ${small.map(g => g.label.replace(/^Stage/, 'stage')).join(' and ')} for a comparison.`}</b> `;
 }
 function compositionStageView(d, c, comp, fitDetails) {
+  const dim = ['stage', 'sex', 'age', 'grade'].includes(state.compStratum) ? state.compStratum : 'stage';
+  const dimMeta = { stage: 'cancer stage', sex: 'sex', age: 'age decade', grade: 'tumor grade' }[dim];
   const types = comp.table.map(r => r.cell_type), flagged = new Set(Object.values(comp.flaggedSamples || {}).flat());
-  const groups = stageGroupsOf(d, c), pdac = groups.flatMap(g => g.samples), nG = groups.length, stOf = s => cleanStage(s.meta?.Stage);
-  const subCounts = g => { if (g.key === 'none') return ''; const m = {}; for (const s of g.samples) { const st = stOf(s); m[st] = (m[st] || 0) + 1; } return Object.entries(m).sort().map(([k, v]) => `stage ${k} (${num(v)})`).join(' and '); };
+  const groups = clinicalGroupsOf(d, c, dim), pdac = groups.flatMap(g => g.samples), nG = groups.length, stOf = s => cleanStage(s.meta?.Stage);
+  const subCounts = g => { if (dim !== 'stage' || g.key === 'none') return ''; const m = {}; for (const s of g.samples) { const st = stOf(s); m[st] = (m[st] || 0) + 1; } return Object.entries(m).sort().map(([k, v]) => `stage ${k} (${num(v)})`).join(' and '); };
   const unitOf = g => { const p = g.samples.map(patientOf); return isDemoData(d) || (p.every(Boolean) && new Set(p).size === p.length) ? 'patient' : 'sample'; };
   const unitAll = groups.every(g => unitOf(g) === 'patient') ? 'patient' : 'sample';
   const medOf = arr => { const a = arr.filter(Number.isFinite).sort((u, v) => u - v); return a.length ? (a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : NaN; };
+  const canTest = groups.length >= 2 && groups.every(g => g.key !== 'none' && g.samples.length >= STAGE_MIN_N);
   const vmax = Math.max(...pdac.flatMap(s => types.map(t => comp.fractions[s.id]?.[t] ?? s.fractions?.[t] ?? 0)), .05);
   const ymax = Math.min(1, Math.ceil(vmax * 10 + 1e-9) / 10);
   const L = 56, W = 640, T = 10, H = 240, cw = W / types.length, Y = v => T + H - v / ymax * H;
@@ -3144,12 +3210,19 @@ function compositionStageView(d, c, comp, fitDetails) {
   }).join('')).join('');
   const axis = ticksFor(0, ymax * 100, 5).map(v => `<line x1="${L - 5}" x2="${L}" y1="${Y(v / 100).toFixed(1)}" y2="${Y(v / 100).toFixed(1)}" stroke="#98a2b3"/><text x="${L - 8}" y="${(Y(v / 100) + 4).toFixed(1)}" text-anchor="end">${v}</text>`).join('');
   const xl = types.map((t, i) => `<text x="${(L + cw * (i + .5)).toFixed(1)}" y="${T + H + 16}" text-anchor="middle">${esc(typeLabel(t).replace(' (gamma)', ''))}</text>`).join('');
-  const svg = `<svg class="svgplot" id="comp-stage-svg" viewBox="0 0 ${L + W + 8} ${T + H + 46}" role="img" aria-label="Estimated cell-type fractions of ${esc(c.test)} samples by cancer stage"><g font-size="11.5" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/>${xl}
-    <text class="axis-title" transform="translate(14 ${T + H / 2}) rotate(-90)" text-anchor="middle" fill="#344054">Estimated fraction of cells (%)</text><text class="axis-title" x="${L + W / 2}" y="${T + H + 38}" text-anchor="middle" fill="#344054">Cell type (${esc(c.test)} samples by cancer stage; bars: group medians; no statistical test)</text></g>${dots}${meds}</svg>`;
-  const tRows = types.map(t => `<tr><td><span class="swatch" style="background:${typeColor(t)};margin-right:6px"></span>${esc(typeLabel(t))}</td>${groups.map(g => { const m = medOf(g.samples.map(s => comp.fractions[s.id]?.[t] ?? s.fractions?.[t])); return `<td class="num" data-stage-med="${esc(g.key)}">${samplesFix(m * 100)}</td>`; }).join('')}</tr>`).join('');
+  const svg = `<svg class="svgplot" id="comp-stage-svg" viewBox="0 0 ${L + W + 8} ${T + H + 46}" role="img" aria-label="Estimated cell-type fractions of ${esc(c.test)} samples by ${esc(dimMeta)}"><g font-size="11.5" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/>${xl}
+    <text class="axis-title" transform="translate(14 ${T + H / 2}) rotate(-90)" text-anchor="middle" fill="#344054">Estimated fraction of cells (%)</text><text class="axis-title" x="${L + W / 2}" y="${T + H + 38}" text-anchor="middle" fill="#344054">Cell type (${esc(c.test)} samples by ${esc(dimMeta)}; bars: group medians)</text></g>${dots}${meds}</svg>`;
+  const tRows = types.map(t => {
+    const arrs = groups.map(g => g.samples.map(s => (comp.fractions[s.id]?.[t] ?? s.fractions?.[t]) * 100).filter(Number.isFinite));
+    const pv = canTest ? cmpBetweenGroupsP(arrs) : null;
+    return `<tr><td><span class="swatch" style="background:${typeColor(t)};margin-right:6px"></span>${esc(typeLabel(t))}</td>${arrs.map((a, gi) => `<td class="num" data-stage-med="${esc(groups[gi].key)}">${samplesFix(medOf(a))}</td>`).join('')}${canTest ? `<td class="num">${pv !== null ? esc(fmtP(pv)) : '—'}</td>` : ''}</tr>`;
+  }).join('');
+  const testNote = canTest
+    ? `${groups.length === 2 ? 'Two-sided Mann–Whitney U' : 'Kruskal–Wallis'} p-value across ${dimMeta} groups (all groups n ≥ ${STAGE_MIN_N}). `
+    : `${stageLead(groups, unitAll, dimMeta)}Descriptive values only; no statistical test was run. `;
   return `<div class="grid halves" id="comp-stage-view"><div>${svg}<div class="legend static">${groups.map(g => `<span><span class="swatch" style="background:${g.color}"></span>${esc(g.label)} (${plural(g.samples.length, unitOf(g))})</span>`).join('')}<span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="#fff" stroke="#667085" stroke-width="1.2"/></svg>Sample with a poor fit to the reference</span><span><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#0b1f33" stroke-width="2"/></svg>Group median</span></div></div>
-    <div><div class="table-wrap"><table class="table" id="comp-stage-table"><thead><tr><th>Cell type</th>${groups.map(g => `<th class="num">Median, ${esc(g.label)} (n = ${num(g.samples.length)}) (%)</th>`).join('')}</tr></thead><tbody>${tRows}</tbody></table></div>
-    <p class="note" id="comp-stage-note">${stageLead(groups, unitAll)}Descriptive values only; no statistical test was run. ${groups.map(g => `${g.label} (${plural(g.samples.length, unitOf(g))})${subCounts(g) ? `: ${subCounts(g)}` : ''}`).join('; ')}.</p></div></div>${fitDetails}`;
+    <div><div class="table-wrap"><table class="table" id="comp-stage-table"><thead><tr><th>Cell type</th>${groups.map(g => `<th class="num">Median, ${esc(g.label)} (n = ${num(g.samples.length)}) (%)</th>`).join('')}${canTest ? `<th class="num">${groups.length === 2 ? 'Mann–Whitney p' : 'Kruskal–Wallis p'}</th>` : ''}</tr></thead><tbody>${tRows}</tbody></table></div>
+    <p class="note" id="comp-stage-note">${testNote}${groups.map(g => `${g.label} (${plural(g.samples.length, unitOf(g))})${subCounts(g) ? `: ${subCounts(g)}` : ''}`).join('; ')}.</p></div></div>${fitDetails}`;
 }
 function compositionCompare(c, { body = false } = {}) {
   const comp = c.composition;
@@ -3192,7 +3265,8 @@ function compositionCompare(c, { body = false } = {}) {
   const _d = state.data;
   const _hasStage = stageGroupsOf(_d, c).filter(g => g.key !== 'none').length >= 2;
   const _byStage = _hasStage && state.compStage === 'stage';
-  const _stageSwitch = _hasStage ? `<div class="controls" style="margin-bottom:12px"><div class="segmented" id="comp-stage-switch" role="group" aria-label="Grouping"><button type="button" class="${_byStage ? '' : 'active'}" data-compstage="group">${esc(c.test)} vs ${esc(generalGroupInText(c.reference))}</button><button type="button" class="${_byStage ? 'active' : ''}" data-compstage="stage">${esc(c.test)} by cancer stage</button></div>${_byStage ? '<span class="badge">Descriptive · no test</span>' : ''}</div>` : '';
+  const _stratumSelect = _byStage ? `<label class="ratio-by">Stratify by <select class="select" id="comp-stratum-select" data-comp-stratum><option value="stage"${state.compStratum === 'stage' ? ' selected' : ''}>Cancer stage (I / II / III–IV)</option><option value="sex"${state.compStratum === 'sex' ? ' selected' : ''}>Sex (Female / Male)</option><option value="age"${state.compStratum === 'age' ? ' selected' : ''}>Age (&lt;60 / 60–69 / ≥70)</option><option value="grade"${state.compStratum === 'grade' ? ' selected' : ''}>Grade (G1–G2 / G3)</option></select></label>` : '';
+  const _stageSwitch = _hasStage ? `<div class="controls" style="margin-bottom:12px"><div class="segmented" id="comp-stage-switch" role="group" aria-label="Grouping"><button type="button" class="${_byStage ? '' : 'active'}" data-compstage="group">${esc(c.test)} vs ${esc(generalGroupInText(c.reference))}</button><button type="button" class="${_byStage ? 'active' : ''}" data-compstage="stage">${esc(c.test)} by clinical group</button></div>${_stratumSelect}</div>` : '';
   const _fitDetails = fitRows ? `<details class="advanced"><summary>How well each sample fits the healthy reference</summary><p class="note" id="fit-definition">${esc(ftx.definition || 'Each sample is described as the best mixture of the reference cell types on their marker genes. Fit correlation: correlation, on a log scale, between the sample\u2019s expression of these genes and the mixture. Unassigned share: one minus the sum of the mixture weights, the part of the sample\u2019s reads that the mixture does not assign to a reference cell type (0 when the weights sum to 1 or more). The two numbers measure different things, so a low correlation can go with a small unassigned share.')}</p><p class="note" id="fit-rule">${esc(ftx.rule || `The fit is called poor when the fit correlation is below ${samplesFix(thr.fit_r_min, 3)} or the unassigned share is above ${Number.isFinite(thr.unexplained_max) ? (thr.unexplained_max * 100).toFixed(0) : '—'}%; both limits come from public bulk RNA-seq of islets and of pancreas tissue without tumor. A poor fit means that the reference cell types describe the sample badly; the label is not a measure of tumor content.`)}</p><div class="table-wrap" style="max-height:300px" data-scroll-id="fit-table"><table class="table"><thead><tr>${fth('sm', 'Sample')}${fth('g', 'Group')}${fth('r', 'Fit correlation', { num: true })}${fth('u', 'Unassigned share (%)', { num: true })}${fth('o', 'Fit')}</tr></thead><tbody>${fitRows}</tbody></table></div></details>` : '';
   const inner = _byStage ? `${_stageSwitch}${compositionStageView(_d, c, comp, _fitDetails)}` : `${_stageSwitch}<div class="grid halves"><div>${svg}<div class="legend static"><span><span class="swatch" style="background:${col[c.test]}"></span>${esc(c.test)}</span><span><span class="swatch" style="background:${col[c.reference]}"></span>${esc(c.reference)}</span>${hc ? `<span id="comp-groups-healthy-key"><span class="swatch" style="background:${HEALTHY_COLOR}"></span>${esc(hc.label)} (${plural(hc.donors.length, 'donor')}, counted cells)</span>` : ''}<span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="#fff" stroke="#667085" stroke-width="1.2"/></svg>Sample with a poor fit to the reference</span>${pairs ? `<span id="comp-pair-key"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#98a2b3" stroke-width="1.5"/></svg>Line: the ${esc(c.test)} and the ${esc(samplesLower(c.reference))} sample of one patient</span>` : ''}<span><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#0b1f33" stroke-width="2"/></svg>Group median</span></div></div>
     <div><div class="table-wrap" data-scroll-id="comp-table"><table class="table"><thead><tr>${th('type', 'Cell type')}${th('mt', `Median, ${esc(c.test)} (%)`, { num: true })}${th('mr', `Median, ${esc(c.reference)} (%)`, { num: true })}${hc ? th('mh', `Median, ${esc(samplesLower(hc.label))} (%)`, { num: true, title: `Median over the ${num(hc.donors.length)} donors of the share of the cell type among the donor's reference cells. Counted cells, not an estimate from bulk tissue` }) : ''}${th('diff', `${esc(cd.label)} (points)`, { num: true, title: cd.title })}${cd.dirField ? th('dir', esc(cd.dirLabel), { num: true, title: cd.dirTitle }) : ''}${th('padj', 'Adjusted p', { num: true, title: comp.test || '' })}</tr></thead><tbody>${rows}</tbody></table></div>
@@ -3445,7 +3519,7 @@ function viewPdacReg() {
   const _pf = cohortFacts(d);
   const head = pageHead(VIEWS.pdacreg, 'PDAC-Reg: Disentangled Signaling & Trajectory',
     '5-seed ensemble signaling network disentangling disease-specific intracellular decoupling from shared lineage regulation across scRNA-seq, Xenium 5K spatial niches (FFPE + Fresh Frozen), in silico ligand perturbations, exocrine-to-malignant trajectories, and 36-patient paired CPTAC-3 bulk sign-flip validation.',
-    `<div class="controls"><button type="button" class="btn btn-secondary" data-cmp-launch="krasPpia">${icon('compare')} Gene pair (3 prototypes)</button></div>`, `${plural(_pf.patients || 36, 'unlocked CPTAC-3 patient')} · 5-seed ensemble`);
+    `<div class="controls"><button type="button" class="btn btn-secondary" data-cmp-launch="genes">${icon('compare')} Compare genes</button></div>`, `${plural(_pf.patients || 36, 'unlocked CPTAC-3 patient')} · 5-seed ensemble`);
 
   let body = '';
   if (sub === 'signaling') body = renderPdacRegSignaling(d);
@@ -3575,7 +3649,7 @@ function renderPdacRegCptac(d) {
   const nAssayed = C.n_assayed_programs ?? 223;
   const kpis = [
     ['Unlocked paired CPTAC-3 cases', md.n_unlocked_paired_cases ?? 36, `${num(md.n_patient_endpoints ?? 72)} patient endpoints · ${num(md.locked_test_files_opened ?? 0)} locked test files opened`],
-    ['Open-access WXS MAF coverage', `${wxs.open_masked_maf_count ?? 36} / ${wxs.inventory_cases_matched ?? 36}`, '100% open-access somatic mutations verified'],
+    ...(wxsEnabled(d) ? [['Open-access WXS MAF coverage', `${wxs.open_masked_maf_count ?? 36} / ${wxs.inventory_cases_matched ?? 36}`, '100% open-access somatic mutations verified']] : [['Clinical metadata QC', '36 / 36', '100% sex, stage, grade & age verified (0 swaps)']]),
     ['Monte Carlo paired sign-flip', `${num(p36.n_sign_patterns || 100000)} draws`, `Pre-specified ${num(nPanel)}-program PDAC signaling panel + ${num(nAssayed)} assayed`],
     ['Non-overlap sensitivity', `n = ${num(p28.n_pairs ?? 28)} pairs`, 'Confirms signal beyond the original 8-pair cohort'],
   ].map(([k, v, f]) => `<div class="card kpi"><div class="k-label">${esc(k)}</div><div class="k-value">${typeof v === 'number' ? num(v) : esc(v)}</div><div class="k-foot">${esc(f)}</div></div>`).join('');
@@ -3624,19 +3698,20 @@ const GENESET_CREDITS = [
   ['Univariate & multivariate pathway footprint scoring', '2.2.0', 'Academic citation', 'Badia-i-Mompel et al., Bioinformatics Advances 2022', '10.1093/bioadv/vbac016'],
 ];
 function cptacCohortAccountingHtml() {
+  const showWxs = wxsEnabled();
   return `<div class="table-wrap" style="margin-top:8px"><table class="table compact"><thead><tr><th>Modality / Cohort</th><th class="num">Total source cases</th><th>Exclusions documented</th><th class="num">Unlocked cohort shown</th></tr></thead><tbody>
-    <tr><td><b>Bulk RNA-seq + WXS</b><small>NCI GDC CPTAC-3 Pancreas</small></td><td class="num">170 cases<small>161 tumor · 59 adjacent</small></td><td>−118 unpaired cases (lacking both primary tumor and matched adjacent pancreas RNA-seq, leaving 52 paired cases); −16 locked evaluation-split cases strictly excluded (0 locked files opened).</td><td class="num"><b>36 patients</b><small>72 paired samples · 36/36 WXS MAF</small></td></tr>
+    <tr><td><b>Bulk RNA-seq${showWxs ? ' + WXS' : ''}</b><small>NCI GDC CPTAC-3 Pancreas</small></td><td class="num">170 cases<small>161 tumor · 59 adjacent</small></td><td>−118 unpaired cases (lacking both primary tumor and matched adjacent pancreas RNA-seq, leaving 52 paired cases); −16 locked evaluation-split cases strictly excluded (0 locked files opened).</td><td class="num"><b>36 patients</b><small>72 paired samples${showWxs ? ' · 36/36 WXS MAF' : ' · 36/36 clinical QC'}</small></td></tr>
     <tr><td><b>Whole-tissue Proteomics</b><small>NCI PDC000270 (TMT11)</small></td><td class="num">160 matrix cases<small>137 qualified PDAC</small></td><td>−23 non-PDAC / control cases (cell lines and non-PDAC controls); −71 tumor-only PDAC cases (no matched adjacent normal aliquot, leaving 66 paired PDAC cases); −32 locked evaluation-split cases strictly excluded.</td><td class="num"><b>34 patients</b><small>68 paired tissue aliquots</small></td></tr>
     <tr><td><b>Demo RNA ∩ Proteome overlap</b><small>Within the 36 demo RNA patients</small></td><td class="num">36 demo patients</td><td>12 patients have both tumor and adjacent proteomics in PDC000270; 11 have tumor-only proteomics; 13 are not included in PDC000270 (the remaining 22 of the 34 paired proteome patients have different RNA pairing availability).</td><td class="num"><b>12 both</b><small>11 tumor-only · 13 absent</small></td></tr>
     <tr><td><b>Healthy pancreas (GTEx V11)</b><small>Bulk RNA-seq orientation</small></td><td class="num">362 samples</td><td>Jointly normalized with the 72 CPTAC-3 RNA-seq samples across 40,092 shared genes (19,608 of 20,009 tested genes mapped; 401 unmapped; 869 have Q1 = median = Q3 = 0.0). Stored as per-gene quartiles (Q1, median, Q3) rather than individual donor points to keep the browser payload compact.</td><td class="num"><b>n = 362</b><small>Q1–median–Q3 box</small></td></tr>
   </tbody></table></div>
-  <p class="note" style="margin-top:6px"><b>Exome vs. transcript note:</b> Somatic mutation calls (e.g., 0 of 36 tumors for <i>PPIA</i> vs. 31 of 36 for <i>KRAS</i>) come from tumor whole-exome DNA sequencing (coding/splice variants only) and are independent of bulk RNA-seq transcript detection across all 36 paired patients.</p>`;
+  ${showWxs ? '<p class="note" style="margin-top:6px"><b>Exome vs. transcript note:</b> Somatic mutation calls (e.g., 0 of 36 tumors for <i>PPIA</i> vs. 31 of 36 for <i>KRAS</i>) come from tumor whole-exome DNA sequencing (coding/splice variants only) and are independent of bulk RNA-seq transcript detection across all 36 paired patients.</p>' : '<p class="note" style="margin-top:6px"><b>Modality scope:</b> This view shows transcriptomics (bulk RNA-seq, single-cell references, spatial transcriptomics) and mass-spectrometry proteomics only. Optional GDC whole-exome DNA somatic mutation overlays are hidden by default and can be enabled via the <b>WXS DNA overlay</b> switch in the sidebar.</p>'}`;
 }
 function methodsModal() {
-  const d = state.data, demo = DEMO(), isDemo = d.origin === 'demo', f = cohortFacts(d);
-  const srcs = (demo.sources || []).filter(s => isDemo || ANY_RESULT_SOURCES.includes(s.name));
+  const d = state.data, demo = DEMO(), isDemo = d.origin === 'demo', f = cohortFacts(d), showWxs = wxsEnabled(d);
+  const srcs = (demo.sources || []).filter(s => (isDemo || ANY_RESULT_SOURCES.includes(s.name)) && (showWxs || !/somatic mutation|whole-exome/i.test(`${s.name || ''} ${s.citation || ''}`)));
   const body = `<div class="prose">
-    <p><b>Cohort &amp; DataGuard:</b> ${num(f.n)} bulk RNA-seq samples across ${num(f.patients || 36)} unlocked paired CPTAC-3 patients (36 PDAC vs. 36 matched adjacent pancreas; 0 locked test cases; 36/36 open-access WXS somatic mutation profiles). ${d.spatial?.sections?.length ? `Public spatial tissue section (${esc(d.spatial.sections.map(s => s.sourceSection || s.label).join(', '))}) strictly excludes locked verification-split sections.` : 'Public spatial sections strictly exclude locked verification-split sections.'}</p>
+    <p><b>Cohort &amp; DataGuard:</b> ${num(f.n)} bulk RNA-seq samples across ${num(f.patients || 36)} unlocked paired CPTAC-3 patients (36 PDAC vs. 36 matched adjacent pancreas; 0 locked test cases; 36/36 clinical sex, stage, grade &amp; age verified against GDC <code>sex_at_birth</code> and RNA sex-chromosome concordance${showWxs ? '; 36/36 open-access WXS somatic mutation profiles enabled' : ''}). ${d.spatial?.sections?.length ? `Public spatial tissue section (${esc(d.spatial.sections.map(s => s.sourceSection || s.label).join(', '))}) strictly excludes locked verification-split sections.` : 'Public spatial sections strictly exclude locked verification-split sections.'}</p>
     <p><b>Deconvolution:</b> Tumor composition reports 12 harmonized Tumor Unified scRNA + Xenium 5K cell types via EPIC (primary constrained fit) and Top-3 Consensus Median with interquartile range uncertainty; 9-type Baron healthy pancreas projection (with documented immune pool: 64% Mac / 28% Mast / 8% T, n=87 cells) aligns healthy-reference expression and profiles.</p>
     <p><b>Metabolism &amp; Signaling:</b> Legacy metabolic pathway maps were completely replaced by 253 active human Reactome Release 97 Metabolism pathways under R-HSA-1430728 across all 15 official sub-domains (scored via single-cell univariate linear modeling and 36-patient paired bulk preranked enrichment).</p>
     <p><b>PDAC-Reg Ensemble:</b> 5-seed signaling disentanglement across scRNA-seq, Xenium 5K spatial niches (FFPE &amp; Fresh Frozen analyzed separately), in silico perturbations, exocrine-to-malignant trajectories, and 36-patient paired sign-flip confirmation.</p>
@@ -3865,14 +3940,21 @@ function resetViewState() {
   Object.assign(state.cmp, { setSearch: '', geneSearch: '', geneLimit: 60, genePage: 0, setLimit: 40, gene: null, set: null });
   state.lit.conn = null; state.lit.filter = 'genes'; state.litCache = {}; state.mapFig = null;
   state.pathway = defaultPathway();
-  state.compView = 'samples'; state.compType = null; state.healthyView = 'markers'; state.compStage = 'group'; state.lookup = { q: '', gene: null, all: false }; state.spatial = { section: null, regions: false }; state.globalSearch = { q: '', open: false, idx: -1 }; state.ratio = { group: 'all', cohort: 'demo', exprBy: 'tissue', protFilter: 'all' }; state.cmp.scrollTo = null;
+  state.compView = 'samples'; state.compType = null; state.healthyView = 'markers'; state.compStage = 'group'; state.compStratum = 'stage'; state.lookup = { q: '', gene: null, all: false }; state.spatial = { section: null, regions: false }; state.globalSearch = { q: '', open: false, idx: -1 }; state.ratio = { group: 'all', cohort: 'demo', exprBy: 'tissue', protFilter: 'all' }; state.cmp.scrollTo = null;
   state.compare = {
-    open: false, mode: 'patients',
-    patients: [], unifiedTypes: [], refTypes: [], genes: [], sets: [], metabolism: [],
-    query: '', patientGenePanel: 'pdac', patientSignalCol: 'PROGENY',
-    geneExprBy: 'tissue', geneRatioBy: 'all', metScale: 'activity',
-    kpGeneA: 'KRAS', kpGeneB: 'PPIA', kpQueryA: '', kpQueryB: '', kpStage: 'all', kpModality: 'rna', kpTissue: 'both',
-    kpColorBy: 'tissue', kpRatioBy: 'all', kpGroupDim: 'stage', kpGroupCats: [],
+    open: false, mode: 'genes',
+    genes: ['KRAS', 'PPIA'], geneQueryA: '', geneQueryB: '', geneQueryExtra: '', geneAddOpen: false,
+    geneModality: 'rna', geneTissue: 'both', geneStrat: 'stage', geneFilter: 'all', geneDistView: 'ratio',
+    ctAtlas: 'unified', ctTypes: ['malignant', 'CAF'], ctRefTypes: ['stellate', 'acinar'],
+    ctTissue: 'both', ctStrat: 'stage', ctFilter: 'all',
+    pwSource: 'metabolism', pwMet: [], pwSets: [], pwScale: 'activity',
+    outlierPatient: null,
+    patients: [], unifiedTypes: [], refTypes: [], sets: [], metabolism: [],
+    query: '', patientGenePanel: 'divergent',
+  };
+  state.samplesCmp = {
+    open: false, sub: 'diff', atlas: 'unified', genePanel: 'divergent',
+    facetStage: 'all', facetSex: 'all', facetGrade: 'all', facetAge: 'all', facetCov: 'all', facetKras: 'all',
   };
 }
 async function pollJob() {
@@ -4165,26 +4247,31 @@ function selectGlobalSuggestion(el) {
     if (state.view === 'samples') rerender(); else setView('samples');
   }
 }
-/* ---------- Side-by-Side Comparison Studio (up to 4 items) & KRAS vs. PPIA (Cyclophilin A) Prototypes ---------- */
+/* ---------- Cohort-Powered Comparison Studio & Samples Direct Patient Diff (2026-12-10) ---------- */
 const COMPARE_MAX = 4;
 const COMPARE_SLOT_COLORS = ['#0f766e', '#d55e00', '#7a5af8', '#175cd3'];
 const COMPARE_MODES = [
-  ['patients', 'Patients'],
-  ['unifiedTypes', 'Cell types (12-type)'],
-  ['refTypes', 'Cell types (9-type)'],
   ['genes', 'Genes'],
-  ['sets', 'Signaling gene sets'],
-  ['metabolism', 'Metabolic pathways'],
-  ['krasPpia', 'Gene pair (3 prototypes)'],
+  ['cellTypes', 'Cell Types'],
+  ['pathways', 'Pathways'],
 ];
 const COMPARE_PATIENT_PANELS = {
-  pdac: { label: 'PDAC markers', genes: ['KRAS', 'PPIA', 'KRT19', 'CEACAM5', 'TNS4', 'CLDN18', 'FAP', 'PRSS1'] },
-  drivers: { label: 'Core drivers', genes: ['KRAS', 'PPIA', 'TP53', 'CDKN2A', 'SMAD4', 'RNF43', 'TGFBR2'] },
-  stromal: { label: 'Stromal & immune', genes: ['FAP', 'COL1A1', 'ACTA2', 'PECAM1', 'CD68', 'CSF1R', 'PTPRC'] },
-  exocrine: { label: 'Exocrine & islet', genes: ['PRSS1', 'CPA1', 'PNLIP', 'INS', 'GCG', 'SST', 'PPY'] },
+  divergent: { label: 'Top 24 divergent (A vs. B)', genes: null },
+  pdac: { label: 'PDAC markers', genes: ['KRAS', 'PPIA', 'KRT19', 'CEACAM5', 'TNS4', 'CLDN18', 'FAP', 'PRSS1', 'MUC1', 'LAMC2', 'S100P', 'EPCAM'] },
+  drivers: { label: 'Core PDAC pathways', genes: ['KRAS', 'PPIA', 'TP53', 'CDKN2A', 'SMAD4', 'RNF43', 'TGFBR2', 'MYC', 'EGFR', 'ERBB2'] },
+  stromal: { label: 'Stromal & immune', genes: ['FAP', 'COL1A1', 'ACTA2', 'POSTN', 'PECAM1', 'CD68', 'CSF1R', 'PTPRC', 'CD3D', 'MS4A1'] },
+  exocrine: { label: 'Exocrine & islet', genes: ['PRSS1', 'CPA1', 'PNLIP', 'CELA3A', 'INS', 'GCG', 'SST', 'PPY', 'AMY2A', 'REG1A'] },
 };
+const COMPARE_PAIR_PRESETS = [
+  ['KRAS vs. PPIA (Cyclophilin A)', 'KRAS', 'PPIA'],
+  ['KRAS vs. TP53', 'KRAS', 'TP53'],
+  ['KRT19 vs. FAP', 'KRT19', 'FAP'],
+  ['CEACAM5 vs. CLDN18', 'CEACAM5', 'CLDN18'],
+  ['FAP vs. COL1A1', 'FAP', 'COL1A1'],
+  ['PRSS1 vs. INS', 'PRSS1', 'INS'],
+];
 
-/* Accurate two-sided correlation p-value via Student t & regularized incomplete beta */
+/* Statistical helpers: correlation p-values, OLS, tie-corrected Mann-Whitney U & Kruskal-Wallis H */
 function cmpLgamma(z) {
   const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.001208650973866179, -0.000005395239384953];
   let x = z, y = z, tmp = x + 5.5;
@@ -4219,6 +4306,77 @@ function cmpBetai(a, b, x) {
   if (x >= 1) return 1;
   const bt = Math.exp(cmpLgamma(a + b) - cmpLgamma(a) - cmpLgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
   return x < (a + 1) / (a + b + 2) ? bt * cmpBetacf(a, b, x) / a : 1 - bt * cmpBetacf(b, a, 1 - x) / b;
+}
+function cmpErfc(x) {
+  const z = Math.abs(x), t = 1 / (1 + 0.3275911 * z);
+  const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  const res = poly * Math.exp(-z * z);
+  return x >= 0 ? res : 2 - res;
+}
+function cmpChi2Sf(x, df) {
+  if (!Number.isFinite(x) || x <= 0 || df < 1) return 1;
+  if (df === 1) return Math.min(1, Math.max(0, cmpErfc(Math.sqrt(x / 2))));
+  if (df === 2) return Math.min(1, Math.max(0, Math.exp(-x / 2)));
+  if (df === 3) return Math.min(1, Math.max(0, cmpErfc(Math.sqrt(x / 2)) + Math.sqrt((2 * x) / Math.PI) * Math.exp(-x / 2)));
+  const z = (Math.pow(x / df, 1 / 3) - (1 - 2 / (9 * df))) / Math.sqrt(2 / (9 * df));
+  return Math.min(1, Math.max(0, 0.5 * cmpErfc(z / Math.SQRT2)));
+}
+function cmpRankAll(values) {
+  const idx = values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+  const ranks = new Array(values.length);
+  let tieSum = 0;
+  for (let i = 0; i < idx.length;) {
+    let j = i;
+    while (j + 1 < idx.length && idx[j + 1].v === idx[i].v) j++;
+    const avg = (i + j) / 2 + 1;
+    const t = j - i + 1;
+    if (t > 1) tieSum += t * t * t - t;
+    for (let k = i; k <= j; k++) ranks[idx[k].i] = avg;
+    i = j + 1;
+  }
+  return { ranks, tieSum };
+}
+function cmpMannWhitneyP(aRaw, bRaw) {
+  const a = aRaw.filter(Number.isFinite), b = bRaw.filter(Number.isFinite);
+  const n1 = a.length, n2 = b.length, N = n1 + n2;
+  if (n1 < 2 || n2 < 2) return null;
+  const { ranks, tieSum } = cmpRankAll([...a, ...b]);
+  let r1 = 0;
+  for (let i = 0; i < n1; i++) r1 += ranks[i];
+  const u1 = r1 - (n1 * (n1 + 1)) / 2;
+  const mu = (n1 * n2) / 2;
+  const vTerm = (N * N * N - N - tieSum) / (12 * N * (N - 1));
+  const sd = Math.sqrt(Math.max(0, n1 * n2 * vTerm));
+  if (sd <= 1e-12) return 1;
+  const z = Math.abs(u1 - mu) / sd;
+  return Math.min(1, Math.max(0, cmpErfc(z / Math.SQRT2)));
+}
+function cmpKruskalP(groupsRaw) {
+  const gs = groupsRaw.map(g => g.filter(Number.isFinite)).filter(g => g.length >= 2);
+  if (gs.length < 2) return null;
+  if (gs.length === 2) return cmpMannWhitneyP(gs[0], gs[1]);
+  const all = gs.flat(), N = all.length;
+  const { ranks, tieSum } = cmpRankAll(all);
+  let pos = 0, sumSq = 0;
+  for (const g of gs) {
+    let rs = 0;
+    for (let i = 0; i < g.length; i++) rs += ranks[pos++];
+    sumSq += (rs * rs) / g.length;
+  }
+  const hRaw = (12 / (N * (N + 1))) * sumSq - 3 * (N + 1);
+  const denom = 1 - tieSum / (N * N * N - N);
+  const H = denom > 1e-12 ? hRaw / denom : 0;
+  return cmpChi2Sf(Math.max(0, H), gs.length - 1);
+}
+function cmpBetweenGroupsP(groupsRaw) {
+  const gs = groupsRaw.map(g => g.filter(Number.isFinite)).filter(g => g.length >= 2);
+  if (gs.length < 2) return null;
+  return gs.length === 2 ? cmpMannWhitneyP(gs[0], gs[1]) : cmpKruskalP(gs);
+}
+function cmpQuantile(sorted, p) {
+  if (!sorted.length) return NaN;
+  const i = (sorted.length - 1) * p, lo = Math.floor(i);
+  return sorted[lo] + (sorted[Math.min(sorted.length - 1, lo + 1)] - sorted[lo]) * (i - lo);
 }
 function cmpCorrP(r, n) {
   if (!Number.isFinite(r) || n < 3) return null;
@@ -4268,7 +4426,7 @@ function cmpAllPatients(d) {
     if (p) scCounts.set(p, (scCounts.get(p) || 0) + 1);
   }
   const protBy = new Map((d.protein?.meta?.patients || []).map(q => [q.id, q.status]));
-  const mutBy = d.mutations?.genes || {};
+  const mutBy = wxsEnabled(d) ? (d.mutations?.genes || {}) : {};
   const driverOf = (pid, g) => {
     const hit = (mutBy[g]?.cases || []).find(x => x[0] === pid);
     return hit ? hit[1] : null;
@@ -4278,7 +4436,7 @@ function cmpAllPatients(d) {
     const g = c?.samples?.[s.id] || s.meta?.Group || '';
     const rec = by.get(p) || {
       id: p, tumor: null, adjacent: null, samples: [],
-      stage: '', stageKey: 'none', grade: '', sex: '', age: null,
+      stage: '', stageKey: 'none', grade: '', gradeGroup: 'none', sex: '', age: null, ageBucket: 'none',
       scShown: scCounts.get(p) || 0, protStatus: protBy.get(p) || '',
       krasMut: driverOf(p, 'KRAS'), tp53Mut: driverOf(p, 'TP53'), smad4Mut: driverOf(p, 'SMAD4'), cdkn2aMut: driverOf(p, 'CDKN2A'),
     };
@@ -4288,9 +4446,9 @@ function cmpAllPatients(d) {
     else if (!rec.tumor) rec.tumor = s;
     else if (!rec.adjacent) rec.adjacent = s;
     if (!rec.stage && cleanStage(s.meta?.Stage)) { rec.stage = cleanStage(s.meta?.Stage); rec.stageKey = ratioStageKey(rec.stage); }
-    if (!rec.grade && cleanMetaDisplay(s.meta?.Grade, '') !== '') rec.grade = String(s.meta.Grade);
+    if (!rec.grade && cleanMetaDisplay(s.meta?.Grade, '') !== '') { rec.grade = String(s.meta.Grade); rec.gradeGroup = gradeGroupKey(rec.grade); }
     if (!rec.sex && cleanMetaDisplay(s.meta?.Sex, '') !== '') rec.sex = String(s.meta.Sex);
-    if (rec.age === null && Number.isFinite(Number(s.meta?.Age))) rec.age = Number(s.meta.Age);
+    if (rec.age === null && Number.isFinite(Number(s.meta?.Age))) { rec.age = Number(s.meta.Age); rec.ageBucket = ageBucketKey(rec.age); }
     by.set(p, rec);
   }
   return [...by.values()].sort((a, b) => a.id.localeCompare(b.id));
@@ -4305,60 +4463,85 @@ function cmpAllSets(d) {
   return GS_ORDER.flatMap(col => (g.collections?.[col]?.sets || []).map(s => ({ ...s, collection: col })));
 }
 function cmpSlotColor(idx) { return COMPARE_SLOT_COLORS[idx % COMPARE_SLOT_COLORS.length]; }
+
+/* Clinical stratum metadata helper shared across Genes & Cell Types */
+function cmpStrataDef(dim, { includeWxs = false, mutGene = 'KRAS' } = {}) {
+  if (dim === 'sex') return { key: 'sex', label: 'Sex', field: 'sex', buckets: SEX_GROUPS };
+  if (dim === 'age') return { key: 'age', label: 'Age decade', field: 'ageBucket', buckets: AGE_GROUPS };
+  if (dim === 'grade') return { key: 'grade', label: 'Tumor grade', field: 'gradeGroup', buckets: GRADE_GROUPS };
+  if (dim === 'kras_mut' && includeWxs) {
+    return {
+      key: 'kras_mut', label: `${mutGene} mutation`, field: 'mutStatus',
+      buckets: [
+        { key: 'Mutated', label: `${mutGene} mutated`, color: '#b42318' },
+        { key: 'WT', label: `${mutGene} WT`, color: '#0f766e' },
+      ],
+    };
+  }
+  return { key: 'stage', label: 'Cancer stage', field: 'stageKey', buckets: STAGE_GROUPS };
+}
+
 function cmpEnsureData(d, mode) {
   if (!d) return;
   const need = (k, fn) => { if (!d[k] && d[`${k}Url`] && !String(d.lazy[k] || '').startsWith('error')) ensureLazy(k, fn); };
-  if (mode === 'patients' || mode === 'genes' || mode === 'krasPpia') {
+  if (mode === 'genes' || mode === 'patients') {
     need('bulkAll', checkBulkAll);
     need('geneLookup', checkLookup);
-    need('mutations', checkMutations);
     need('protein', checkProtein);
     need('proteinCptac3', checkProteinCptac3);
-  }
-  if (mode === 'genes' || mode === 'krasPpia') {
-    need('gtexGenes', checkGtexGenes);
-    need('surfaceome', checkSurfaceome);
     need('geneTumor', checkTumor);
+    need('surfaceome', checkSurfaceome);
+    if (wxsEnabled(d)) need('mutations', checkMutations);
   }
-  if (mode === 'patients' || mode === 'refTypes' || mode === 'sets') {
+  if (mode === 'cellTypes' || mode === 'pathways') {
     need('genesets', checkGenesets);
     need('healthy', checkHealthy);
+    if (wxsEnabled(d)) need('mutations', checkMutations);
   }
 }
+
 function cmpSeedDefaults(d) {
   const cm = state.compare;
   const pts = cmpAllPatients(d);
   if (!cm.patients.length && pts.length) {
-    const preferred = ['C3L-00819', 'C3L-00640', 'C3L-02899', 'C3N-00517'].filter(id => pts.some(p => p.id === id));
-    cm.patients = preferred.length >= 2 ? preferred.slice(0, 4) : pts.slice(0, Math.min(4, pts.length)).map(p => p.id);
+    const preferred = ['C3L-00819', 'C3L-00640'].filter(id => pts.some(p => p.id === id));
+    cm.patients = preferred.length >= 2 ? preferred : pts.slice(0, Math.min(2, pts.length)).map(p => p.id);
   }
   const ut = cmpUnifiedTypes(d);
-  if (!cm.unifiedTypes.length && ut.length) {
-    const pref = ['malignant', 'CAF', 'acinar', 'macrophage_myeloid'].filter(id => ut.some(x => x.id === id));
-    cm.unifiedTypes = pref.length ? pref : ut.slice(0, Math.min(4, ut.length)).map(x => x.id);
+  if (!cm.ctTypes.length && ut.length) {
+    const pref = ['malignant', 'CAF'].filter(id => ut.some(x => x.id === id));
+    cm.ctTypes = pref.length >= 2 ? pref : ut.slice(0, Math.min(2, ut.length)).map(x => x.id);
   }
   const rt = (d.cellTypes || []).map(t => t.name);
-  if (!cm.refTypes.length && rt.length) {
-    const pref = ['stellate', 'ductal', 'acinar', 'beta'].filter(id => rt.includes(id));
-    cm.refTypes = pref.length ? pref : rt.slice(0, Math.min(4, rt.length));
+  if (!cm.ctRefTypes.length && rt.length) {
+    const pref = ['stellate', 'acinar'].filter(id => rt.includes(id));
+    cm.ctRefTypes = pref.length >= 2 ? pref : rt.slice(0, Math.min(2, rt.length));
   }
-  if (!cm.genes.length) {
-    cm.genes = ['KRAS', 'PPIA', 'KRT19', 'PRSS1'];
-  }
+  if (!cm.genes.length) cm.genes = ['KRAS', 'PPIA'];
   const allSets = cmpAllSets(d);
-  if (!cm.sets.length && allSets.length) {
-    const pref = ['HALLMARK_EPITHELIAL_MESENCHYMAL_TRANSITION', 'HALLMARK_HYPOXIA', 'HALLMARK_GLYCOLYSIS', 'PROGENY_TGFb'].filter(id => allSets.some(s => s.id === id));
-    cm.sets = pref.length ? pref : allSets.slice(0, Math.min(4, allSets.length)).map(s => s.id);
+  if (!cm.pwSets.length && allSets.length) {
+    const pref = ['HALLMARK_EPITHELIAL_MESENCHYMAL_TRANSITION', 'HALLMARK_HYPOXIA'].filter(id => allSets.some(s => s.id === id));
+    cm.pwSets = pref.length >= 2 ? pref : allSets.slice(0, Math.min(2, allSets.length)).map(s => s.id);
   }
-  if (!cm.metabolism.length && d.pathways?.length) {
+  if (!cm.pwMet.length && d.pathways?.length) {
     const bySpread = d.pathways.slice().sort((a, b) => b.spread - a.spread);
     const seed = [defaultPathway(), ...bySpread.map(p => p.id)].filter((v, i, a) => v && a.indexOf(v) === i);
-    cm.metabolism = seed.slice(0, Math.min(4, seed.length));
+    cm.pwMet = seed.slice(0, Math.min(2, seed.length));
   }
 }
+
 function cmpListFor(mode) {
-  return { patients: state.compare.patients, unifiedTypes: state.compare.unifiedTypes, refTypes: state.compare.refTypes, genes: state.compare.genes, sets: state.compare.sets, metabolism: state.compare.metabolism }[mode] || null;
+  const cm = state.compare;
+  if (mode === 'patients') return cm.patients;
+  if (mode === 'genes') return cm.genes;
+  if (mode === 'cellTypes' || mode === 'unifiedTypes') return cm.ctAtlas === 'ref' && mode === 'cellTypes' ? cm.ctRefTypes : cm.ctTypes;
+  if (mode === 'refTypes') return cm.ctRefTypes;
+  if (mode === 'metabolism') return cm.pwMet;
+  if (mode === 'sets') return cm.pwSets;
+  if (mode === 'pathways') return cm.pwSource === 'sets' ? cm.pwSets : cm.pwMet;
+  return null;
 }
+
 function cmpToggleItem(mode, id, { openStudio = true } = {}) {
   const list = cmpListFor(mode); if (!list || !id) return;
   const idx = list.indexOf(id);
@@ -4371,22 +4554,54 @@ function cmpToggleItem(mode, id, { openStudio = true } = {}) {
     }
     list.push(id);
   }
-  if (openStudio) { state.compare.open = true; state.compare.mode = mode; }
+  if (mode === 'patients') {
+    state.samplesCmp.open = true;
+    if (state.view !== 'samples') setView('samples'); else rerender();
+    return;
+  }
+  if (openStudio) {
+    state.compare.open = true;
+    if (mode === 'unifiedTypes') { state.compare.mode = 'cellTypes'; state.compare.ctAtlas = 'unified'; }
+    else if (mode === 'refTypes') { state.compare.mode = 'cellTypes'; state.compare.ctAtlas = 'ref'; }
+    else if (mode === 'metabolism') { state.compare.mode = 'pathways'; state.compare.pwSource = 'metabolism'; }
+    else if (mode === 'sets') { state.compare.mode = 'pathways'; state.compare.pwSource = 'sets'; }
+    else state.compare.mode = mode === 'genes' || mode === 'cellTypes' || mode === 'pathways' ? mode : 'genes';
+  }
   rerender();
 }
+
 function cmpPinBtn(mode, id, { label = 'Compare', inline = false } = {}) {
   const list = cmpListFor(mode) || [];
   const on = list.includes(id);
-  return `<button type="button" class="cmp-pin-btn${on ? ' active' : ''}${inline ? ' cmp-pin-inline' : ''}" data-cmp-pin="${esc(mode)}" data-cmp-id="${esc(id)}" aria-pressed="${on}" title="${on ? 'Remove from side-by-side comparison' : `Add to side-by-side comparison (up to ${COMPARE_MAX})`}">${on ? '✓ Comparing' : `+ ${esc(label)}`}</button>`;
+  return `<button type="button" class="cmp-pin-btn${on ? ' active' : ''}${inline ? ' cmp-pin-inline' : ''}" data-cmp-pin="${esc(mode)}" data-cmp-id="${esc(id)}" aria-pressed="${on}" title="${on ? 'Remove from comparison' : `Add to comparison (up to ${COMPARE_MAX})`}">${on ? '✓ Comparing' : `+ ${esc(label)}`}</button>`;
 }
+
 function cmpOpenForView(modeOverride = null) {
-  const viewDefault = { samples: 'patients', genes: 'genes', pathways: 'sets', metabolism: 'metabolism', pdacreg: 'krasPpia' };
-  const targetMode = modeOverride || viewDefault[state.view] || 'patients';
+  if (modeOverride === 'patients') {
+    cmpSeedDefaults(state.data);
+    state.samplesCmp.open = true;
+    if (state.view !== 'samples') setView('samples'); else rerender();
+    const el = $('#samples-patient-compare');
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  const mapLegacy = m => {
+    if (m === 'unifiedTypes') { state.compare.ctAtlas = 'unified'; return 'cellTypes'; }
+    if (m === 'refTypes') { state.compare.ctAtlas = 'ref'; return 'cellTypes'; }
+    if (m === 'metabolism') { state.compare.pwSource = 'metabolism'; return 'pathways'; }
+    if (m === 'sets') { state.compare.pwSource = 'sets'; return 'pathways'; }
+    if (m === 'krasPpia') return 'genes';
+    return m;
+  };
+  const viewDefault = { samples: 'cellTypes', genes: 'genes', pathways: 'pathways', metabolism: 'pathways', pdacreg: 'genes' };
   if (!modeOverride && state.compare.open) {
     state.compare.open = false;
   } else {
     state.compare.open = true;
-    state.compare.mode = targetMode;
+    const mapped = modeOverride ? mapLegacy(modeOverride) : (viewDefault[state.view] || 'genes');
+    if (!modeOverride && state.view === 'metabolism') state.compare.pwSource = 'metabolism';
+    if (!modeOverride && state.view === 'pathways') state.compare.pwSource = 'sets';
+    state.compare.mode = ['genes', 'cellTypes', 'pathways'].includes(mapped) ? mapped : 'genes';
     cmpSeedDefaults(state.data);
   }
   rerender();
@@ -4396,495 +4611,7 @@ function cmpOpenForView(modeOverride = null) {
   }
 }
 
-/* Shared-axis Violin + Paired Dots SVG used for side-by-side cell-type comparisons */
-function cmpViolinSvg(cols, { yMax, yLabel = 'Estimated fraction (%)', title = '', width = 270, height = 185, pairLines = true } = {}) {
-  const all = cols.flatMap(k => k.pts.map(x => x.v)).filter(Number.isFinite);
-  if (!all.length) return '<p class="note">No values available.</p>';
-  const quant = (s, p) => { const i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.min(s.length - 1, lo + 1)] - s[lo]) * (i - lo); };
-  for (const k of cols) {
-    const s = k.pts.map(x => x.v).filter(Number.isFinite).sort((a, b) => a - b), n = s.length;
-    k.median = n ? quant(s, .5) : NaN; k.min = n ? s[0] : NaN; k.max = n ? s[n - 1] : NaN;
-    if (n < 5) continue;
-    const m = s.reduce((a, x) => a + x, 0) / n, sd = Math.sqrt(s.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, n - 1)), iqr = quant(s, .75) - quant(s, .25);
-    const h = 0.9 * Math.min(sd, iqr > 0 ? iqr / 1.34 : sd) * (n ** -0.2) || 0.5;
-    const a = Math.max(0, s[0] - h), z = Math.min(100, s[n - 1] + h);
-    const grid = Array.from({ length: 35 }, (_, i) => a + (z - a) * i / 34);
-    const dens = grid.map(g => s.reduce((acc, x) => acc + Math.exp(-0.5 * ((g - x) / h) ** 2), 0));
-    k.kde = { h, grid, dens, top: Math.max(...dens, 1e-9) };
-  }
-  const hi = Number.isFinite(yMax) ? yMax : Math.max(...cols.map(k => (k.kde ? k.kde.grid[34] : (Number.isFinite(k.max) ? k.max : 0))), 5) * 1.06;
-  const L = 42, W = width, T = 10, H = height, cw = W / cols.length, Y = v => T + H - (Math.max(0, Math.min(hi, v)) / (hi || 1)) * H, cx = i => L + cw * (i + .5);
-  const violins = cols.map((k, i) => {
-    if (!k.kde) return '';
-    const half = j => cw * .35 * k.kde.dens[j] / k.kde.top;
-    const up = k.kde.grid.map((g, j) => `${(cx(i) - half(j)).toFixed(1)},${Y(g).toFixed(1)}`);
-    const down = k.kde.grid.map((g, j) => `${(cx(i) + half(j)).toFixed(1)},${Y(g).toFixed(1)}`).reverse();
-    return `<path d="M${up.join('L')}L${down.join('L')}Z" fill="${k.color}" fill-opacity=".15" stroke="${k.color}" stroke-width="1.2"><title>${esc(k.label)} (n = ${k.pts.length}): median ${fix(k.median, 1)}%, range ${fix(k.min, 1)}% to ${fix(k.max, 1)}%</title></path>`;
-  }).join('');
-  const at = {};
-  const dots = cols.map((k, i) => k.pts.map((x, j) => {
-    const px = cx(i) + ((((j + 1) * 7919) % 97) / 97 - .5) * cw * .22, py = Y(x.v);
-    if (pairLines && x.p && !k.healthy) (at[x.p] = at[x.p] || []).push([px, py, i]);
-    return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.8" fill="${x.out ? '#fff' : k.color}" fill-opacity="${x.out ? 1 : .82}" stroke="${k.color}" stroke-width="1"><title>${esc(x.name)} (${esc(k.label)}): ${fix(x.v, 1)}%</title></circle>`;
-  }).join('')).join('');
-  const lines = pairLines ? Object.entries(at).filter(([, a]) => a.length === 2 && a[0][2] !== a[1][2]).map(([p, [a, b]]) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#98a2b3" stroke-opacity=".45"><title>Patient ${esc(p)}</title></line>`).join('') : '';
-  const meds = cols.map((k, i) => Number.isFinite(k.median) ? `<line x1="${(cx(i) - cw * .22).toFixed(1)}" x2="${(cx(i) + cw * .22).toFixed(1)}" y1="${Y(k.median).toFixed(1)}" y2="${Y(k.median).toFixed(1)}" stroke="#0b1f33" stroke-width="2"><title>Median ${esc(k.label)}: ${fix(k.median, 1)}%</title></line>` : '').join('');
-  const axis = ticksFor(0, hi, 4).map(v => `<line x1="${L - 4}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><text x="${L - 7}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
-  const xl = cols.map((k, i) => `<text x="${cx(i).toFixed(1)}" y="${T + H + 14}" text-anchor="middle" fill="#344054">${esc(k.short || k.label)}</text><text x="${cx(i).toFixed(1)}" y="${T + H + 27}" text-anchor="middle">n = ${k.pts.length}</text>`).join('');
-  return `<svg class="svgplot" viewBox="0 0 ${L + W + 6} ${T + H + 34}" role="img" aria-label="${esc(title)}"><g font-size="10.5" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/>${xl}<text class="axis-title" transform="translate(11 ${T + H / 2}) rotate(-90)" text-anchor="middle" fill="#344054">${esc(yLabel)}</text></g>${violins}${lines}${dots}${meds}</svg>`;
-}
-
-/* Inline Mini UMAP SVG highlighting one patient's paired PDAC + Adjacent single-cell profiles */
-function cmpPatientUmapSvg(d, pat, { space = 'expression', width = 270, height = 185 } = {}) {
-  const base = (d.cells || []).filter(c => Number.isFinite(space === 'expression' ? c.ex : c.x));
-  if (!base.length) return '<p class="note">Single-cell embedding coordinates are not available.</p>';
-  const gx = c => (space === 'expression' ? c.ex : c.x), gy = c => (space === 'expression' ? c.ey : c.y);
-  const sids = new Set(pat.samples.map(s => s.id));
-  const fg = base.filter(c => sids.has(c.sample)), bg = base.filter(c => !sids.has(c.sample));
-  if (!fg.length) {
-    return `<div class="empty" style="min-height:140px;padding:16px">Bulk RNA, 12-type &amp; 9-type deconvolution, and WXS available.<br><small>Not in the 12-patient single-cell profile subset (n = 0 UMAP profiles).</small></div>`;
-  }
-  const pad = 16, xs = base.map(gx), ys = base.map(gy);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const X = v => pad + (v - x0) / ((x1 - x0) || 1) * (width - 2 * pad);
-  const Y = v => height - pad - (v - y0) / ((y1 - y0) || 1) * (height - 2 * pad);
-  const color = Object.fromEntries(d.cellTypes.map(t => [t.name, t.color]));
-  const nT = pat.tumor ? fg.filter(c => c.sample === pat.tumor.id).length : 0;
-  const nA = pat.adjacent ? fg.filter(c => c.sample === pat.adjacent.id).length : 0;
-  const bgDots = bg.filter((_, i) => i % 2 === 0).map(c => `<circle cx="${X(gx(c)).toFixed(1)}" cy="${Y(gy(c)).toFixed(1)}" r="1.4" fill="#d0d5dd" fill-opacity=".5"/>`).join('');
-  const fgDots = fg.map(c => `<circle cx="${X(gx(c)).toFixed(1)}" cy="${Y(gy(c)).toFixed(1)}" r="2.6" fill="${color[c.type] || typeColor(c.type)}" fill-opacity=".88" stroke="${pat.tumor && c.sample === pat.tumor.id ? '#0b1f33' : '#fff'}" stroke-width=".45"><title>${esc(sampleLabel(c.sample))} · ${esc(typeLabel(c.type))}</title></circle>`).join('');
-  return `<svg class="svgplot" viewBox="0 0 ${width} ${height}" role="img" aria-label="Single-cell profiles of patient ${esc(pat.id)}">${bgDots}${fgDots}<g font-size="10" fill="#667085"><text x="${pad}" y="${height - 4}">n = ${num(fg.length)} profiles shown (PDAC ${num(nT)}, Adjacent ${num(nA)})</text></g></svg>`;
-}
-
-/* ---------- Mode 1: Compare Patients (up to 4) ---------- */
-function cmpRenderPatients(d) {
-  const cm = state.compare, c = d.comparison;
-  const allPts = cmpAllPatients(d), byId = new Map(allPts.map(p => [p.id, p]));
-  const sel = cm.patients.map(id => byId.get(id)).filter(Boolean).slice(0, COMPARE_MAX);
-  if (!sel.length) return '<div class="empty">Select 1 to 4 patients above to compare their composition, mutations, gene expression, and profiles side by side.</div>';
-  const nCols = sel.length, nCohortPairs = ratioPatients(d).length || allPts.length;
-  const isCons = state.deconvMethod === 'consensus';
-  const u = c?.unifiedDeconv, uRows = u?.table || [];
-  const mutSummary = d.mutations?.patientSummary || {};
-
-  /* 1. Side-by-side Patient Profile & Genomic Cards */
-  const cards = sel.map((p, idx) => {
-    const sc = cmpSlotColor(idx);
-    const ms = mutSummary[p.id];
-    const drivers = [['KRAS', p.krasMut], ['TP53', p.tp53Mut], ['SMAD4', p.smad4Mut], ['CDKN2A', p.cdkn2aMut]]
-      .map(([g, aa]) => `<span class="badge ${aa ? 'warn' : 'muted'}" title="${aa ? `${g} somatic call: ${aa}` : `No coding/splice somatic call in ${g}`}">${esc(g)}: ${esc(aa || 'WT')}</span>`).join('');
-    const fitSamples = c?.composition?.fit?.samples || c?.composition?.fit || {};
-    const tFit = p.tumor?.fit || fitSamples[p.tumor?.id], aFit = p.adjacent?.fit || fitSamples[p.adjacent?.id];
-    const fitLine = tFit ? `T ${samplesFix(tFit.fit_r, 2)}${aFit ? ` / N ${samplesFix(aFit.fit_r, 2)}` : ''}` : '—';
-    const protLabel = p.protStatus === 'both' ? 'Both (n=2)' : p.protStatus === 'tumor only' ? 'Tumor only' : 'Absent';
-    return `<div class="compare-col-card" style="border-top-color:${sc}" data-compare-patient="${esc(p.id)}">
-      <div class="compare-col-head"><div><div class="compare-col-title">${esc(p.id)}</div><div class="compare-col-sub">Stage ${esc(p.stage || 'Not reported')} · Grade ${esc(p.grade || '—')} · ${esc(p.sex || 'Not reported')}${p.age !== null ? `, age ${num(p.age)}` : ''}</div></div><span class="badge" style="background:${sc}1a;color:${sc}">n = ${num(p.samples.length)}</span></div>
-      <div class="compare-mini-grid">
-        <div class="compare-mini-stat"><small>WXS somatic calls</small><b>${ms ? num(ms.variants) : '—'}</b><span class="sub">${ms && Number.isFinite(ms.medianVaf) ? `med VAF ${fix(ms.medianVaf, 3)}` : 'cohort n = 36'}</span></div>
-        <div class="compare-mini-stat"><small>Proteomics (PDC000270)</small><b>${esc(protLabel)}</b><span class="sub">cohort n = 34 paired</span></div>
-        <div class="compare-mini-stat"><small>Ref mixture fit</small><b>${esc(fitLine)}</b><span class="sub">${tFit && Number.isFinite(tFit.unexplained) ? `unassigned ${(tFit.unexplained * 100).toFixed(0)}%` : '9-type ref'}</span></div>
-        <div class="compare-mini-stat"><small>SC profiles (map)</small><b>${p.scShown ? `n = ${num(p.scShown)}` : 'Bulk only'}</b><span class="sub">${p.tumor?.profiles ? `${num((p.tumor.profiles || 0) + (p.adjacent?.profiles || 0))} total` : '12-pt SC subset'}</span></div>
-      </div>
-      <div class="compare-mut-chips">${drivers}</div>
-    </div>`;
-  }).join('');
-
-  /* 2. Plot 1 — Tumor Unified 12-type Composition Side-by-Side */
-  let unifiedBlock = '';
-  if (uRows.length && sel.some(p => p.tumor?.fractionsUnified)) {
-    const fk = isCons ? 'fractionsConsensus' : 'fractionsUnified';
-    const natKey = isCons ? 'top3_nat_median_pct' : 'epic_nat_median_pct';
-    const pdacKey = isCons ? 'top3_pdac_median_pct' : 'epic_pdac_median_pct';
-    const diffKey = isCons ? 'top3_median_diff_pp' : 'epic_median_diff_pp';
-    const padjKey = isCons ? 'top3_padj' : 'epic_padj';
-    const mkStack = (title, sub, obj, isPct = false) => {
-      const vals = uRows.map(r => Math.max(0, Number(obj?.[r.cell_type] ?? 0) * (isPct ? 1 : 100)));
-      const tot = Math.max(1e-9, vals.reduce((a, x) => a + x, 0));
-      return `<div class="comp-group" style="margin:0 0 6px"><div class="comp-label"><b>${esc(title)}</b> <small>${esc(sub)}</small></div><div class="stack">${uRows.map((r, i) => `<span style="width:${(vals[i] / tot * 100).toFixed(2)}%;background:${UNIFIED_COLORS[r.cell_type] || '#98a2b3'}" title="${esc(r.label)}: ${fix(vals[i], 1)}%"></span>`).join('')}</div></div>`;
-    };
-    const stackCols = [
-      ...sel.map((p, idx) => `<div class="compare-col-card" style="border-top-color:${cmpSlotColor(idx)}"><div class="compare-col-title">${esc(p.id)} <small style="font-weight:400;color:var(--ink-3)">Stage ${esc(p.stage || '—')}</small></div>${mkStack('PDAC', 'n = 1', p.tumor?.[fk])}${mkStack('Adjacent (NAT)', 'n = 1', p.adjacent?.[fk])}</div>`),
-      `<div class="compare-col-card" style="border-top-color:#344054;background:var(--c-surface-2)"><div class="compare-col-title">Cohort median <small style="font-weight:400;color:var(--ink-3)">n = ${num(nCohortPairs)} pairs</small></div>${mkStack('PDAC median', `n = ${num(nCohortPairs)}`, Object.fromEntries(uRows.map(r => [r.cell_type, r[pdacKey]])), true)}${mkStack('Adjacent median', `n = ${num(nCohortPairs)}`, Object.fromEntries(uRows.map(r => [r.cell_type, r[natKey]])), true)}</div>`,
-    ].join('');
-
-    /* Grouped paired-shift SVG across top 8 unified cell types with cohort FDR q & n=36 */
-    const plotTypes = uRows.slice(0, 8);
-    const maxPct = Math.min(100, Math.max(25, Math.ceil(Math.max(
-      ...plotTypes.flatMap(r => [r[pdacKey] || 0, r[natKey] || 0, ...sel.flatMap(p => [(p.tumor?.[fk]?.[r.cell_type] || 0) * 100, (p.adjacent?.[fk]?.[r.cell_type] || 0) * 100])])
-    ) / 10) * 10));
-    const L = 52, W = Math.max(700, plotTypes.length * 104), T = 14, H = 220, B = 64, cw = W / plotTypes.length, Y = v => T + H - (v / (maxPct || 1)) * H;
-    const axis = ticksFor(0, maxPct, 5).map(v => `<line x1="${L - 4}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#eef1f5"/><text x="${L - 7}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
-    const groupsSvg = plotTypes.map((r, ti) => {
-      const xC = L + cw * (ti + .5);
-      const cMedP = `<line x1="${(xC - cw * .38).toFixed(1)}" x2="${(xC + cw * .38).toFixed(1)}" y1="${Y(r[pdacKey] || 0).toFixed(1)}" y2="${Y(r[pdacKey] || 0).toFixed(1)}" stroke="#b42318" stroke-width="1.5" stroke-dasharray="3 2"><title>Cohort PDAC median (n = ${nCohortPairs}): ${fix(r[pdacKey], 1)}%</title></line>`;
-      const cMedN = `<line x1="${(xC - cw * .38).toFixed(1)}" x2="${(xC + cw * .38).toFixed(1)}" y1="${Y(r[natKey] || 0).toFixed(1)}" y2="${Y(r[natKey] || 0).toFixed(1)}" stroke="#175cd3" stroke-width="1.5" stroke-dasharray="3 2"><title>Cohort Adjacent median (n = ${nCohortPairs}): ${fix(r[natKey], 1)}%</title></line>`;
-      const slots = sel.map((p, si) => {
-        const off = sel.length === 1 ? 0 : ((si / (sel.length - 1)) - .5) * cw * .58;
-        const x = xC + off, vp = (p.tumor?.[fk]?.[r.cell_type] ?? 0) * 100, vn = (p.adjacent?.[fk]?.[r.cell_type] ?? 0) * 100, col = cmpSlotColor(si);
-        return `<line x1="${x.toFixed(1)}" y1="${Y(vn).toFixed(1)}" x2="${x.toFixed(1)}" y2="${Y(vp).toFixed(1)}" stroke="${col}" stroke-width="2" stroke-opacity=".75"/>`
-          + `<circle cx="${x.toFixed(1)}" cy="${Y(vn).toFixed(1)}" r="3.6" fill="#fff" stroke="${col}" stroke-width="1.6"><title>${esc(p.id)} Adjacent · ${esc(r.label)}: ${fix(vn, 1)}%</title></circle>`
-          + `<circle cx="${x.toFixed(1)}" cy="${Y(vp).toFixed(1)}" r="4.2" fill="${col}" stroke="#fff" stroke-width=".8"><title>${esc(p.id)} PDAC · ${esc(r.label)}: ${fix(vp, 1)}% (shift ${fixSigned(vp - vn, 1)} pp)</title></circle>`;
-      }).join('');
-      const shortLbl = r.label.replace(' ductal-like', '').replace(' (CAF)', '').replace(' / ', '/').replace('Normal ductal', 'Norm. ductal');
-      return `${cMedN}${cMedP}${slots}<text x="${xC.toFixed(1)}" y="${T + H + 15}" text-anchor="middle" fill="#344054" font-weight="600">${esc(shortLbl)}</text><text x="${xC.toFixed(1)}" y="${T + H + 29}" text-anchor="middle">q = ${esc(cmpFmtQ(r[padjKey]))}</text><text x="${xC.toFixed(1)}" y="${T + H + 42}" text-anchor="middle">n = ${num(r.n_pairs || nCohortPairs)} pairs</text>`;
-    }).join('');
-    const uSvg = `<div class="compare-svg-wrap"><svg class="svgplot" viewBox="0 0 ${L + W + 10} ${T + H + B}" role="img" aria-label="12-type Tumor Unified composition across selected patients with cohort significance"><g font-size="10.5" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/>${groupsSvg}<text class="axis-title" transform="translate(12 ${T + H / 2}) rotate(-90)" text-anchor="middle" fill="#344054">Estimated fraction (%)</text></g></svg></div>`;
-    const uLegend = `<div class="legend static">${sel.map((p, i) => `<span><span class="swatch" style="background:${cmpSlotColor(i)}"></span>${esc(p.id)} (filled = PDAC, open = Adjacent)</span>`).join('')}<span><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#b42318" stroke-width="1.5" stroke-dasharray="3 2"/></svg>Cohort PDAC median (n = ${num(nCohortPairs)})</span><span><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#175cd3" stroke-width="1.5" stroke-dasharray="3 2"/></svg>Cohort Adjacent median (n = ${num(nCohortPairs)})</span></div>`;
-    const uTableRows = uRows.map(r => `<tr><td><span class="swatch" style="background:${UNIFIED_COLORS[r.cell_type] || '#98a2b3'};margin-right:6px"></span>${esc(r.label)}</td>${sel.map(p => {
-      const vp = (p.tumor?.[fk]?.[r.cell_type] ?? NaN) * 100, vn = (p.adjacent?.[fk]?.[r.cell_type] ?? NaN) * 100;
-      const iqT = isCons && Number.isFinite(p.tumor?.fractionsConsensusIqr?.[r.cell_type]) ? ` ±${fix(p.tumor.fractionsConsensusIqr[r.cell_type] * 100, 1)}` : '';
-      return `<td class="num"><b>${fix(vp, 1)}%</b> / ${fix(vn, 1)}%<small>${Number.isFinite(vp) && Number.isFinite(vn) ? `${fixSigned(vp - vn, 1)} pp${iqT}` : '—'}</small></td>`;
-    }).join('')}<td class="num">${fix(r[pdacKey], 1)}% / ${fix(r[natKey], 1)}%<small>${fixSigned(r[diffKey], 1)} pp</small></td><td class="num">${esc(cmpFmtQ(r[padjKey]))}<small>n = ${num(r.n_pairs || nCohortPairs)}</small></td></tr>`).join('');
-    unifiedBlock = `<div class="compare-block"><div class="compare-block-head"><div><h3>Tumor Unified 12-type composition side by side</h3><p>PDAC vs. Adjacent pancreas per selected patient alongside the n = ${num(nCohortPairs)} cohort median and paired FDR q-value.</p></div>
-      <div class="segmented" role="group" aria-label="12-type deconvolution method"><button type="button" class="${!isCons ? 'active' : ''}" data-deconv-method="epic">EPIC (primary)</button><button type="button" class="${isCons ? 'active' : ''}" data-deconv-method="consensus">Top-3 Consensus Median</button></div></div>
-      <div class="compare-grid cols-${Math.min(5, sel.length + 1)}" style="margin-bottom:12px">${stackCols}</div>
-      ${uSvg}${uLegend}
-      <div class="table-wrap" style="margin-top:10px"><table class="table compact"><thead><tr><th>Cell type (12-type Unified)</th>${sel.map((p, i) => `<th class="num"><span class="swatch" style="background:${cmpSlotColor(i)};margin-right:4px"></span>${esc(p.id)}<small>PDAC / NAT (Δ pp)</small></th>`).join('')}<th class="num">Cohort median (n = ${num(nCohortPairs)})<small>PDAC / NAT (Δ pp)</small></th><th class="num">Cohort FDR q ${infoPill('fdr_q_value')}<small>paired Wilcoxon</small></th></tr></thead><tbody>${uTableRows}</tbody></table></div></div>`;
-  }
-
-  /* 3. Plot 2 — 9-Type Healthy Reference Composition Side-by-Side */
-  const compTab = c?.composition?.table || [], compBy = new Map(compTab.map(r => [r.cell_type, r]));
-  const types9 = meanComposition(d).map(t => t.name);
-  const max9 = Math.max(0.25, ...sel.flatMap(p => types9.flatMap(t => [p.tumor?.fractions?.[t] || 0, p.adjacent?.fractions?.[t] || 0])));
-  const ref9Cols = sel.map((p, idx) => {
-    const sc = cmpSlotColor(idx);
-    const bars = types9.map(t => {
-      const vt = p.tumor?.fractions?.[t] || 0, va = p.adjacent?.fractions?.[t] || 0, q = compBy.get(t);
-      return `<div style="margin-bottom:5px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-2)"><span><span class="swatch" style="background:${typeColor(t)};margin-right:5px"></span>${esc(typeLabel(t))}</span><span style="font-variant-numeric:tabular-nums"><b>${pct(vt)}</b> / ${pct(va)}${q ? ` <small style="color:var(--ink-3)">(adj. p ${esc(fmtCompP(q.padj, c.composition))})</small>` : ''}</span></div>
-        <div style="display:grid;gap:2px;margin-top:2px"><div style="height:6px;background:var(--line-2);border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:${(vt / max9 * 100).toFixed(1)}%;background:${GROUP_COLOR[0]}"></i></div>
-        <div style="height:6px;background:var(--line-2);border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:${(va / max9 * 100).toFixed(1)}%;background:${GROUP_COLOR[1]}"></i></div></div></div>`;
-    }).join('');
-    return `<div class="compare-col-card" style="border-top-color:${sc}"><div class="compare-col-head"><div class="compare-col-title">${esc(p.id)}</div><span class="badge muted">Stage ${esc(p.stage || '—')}</span></div>${bars}</div>`;
-  }).join('');
-  const ref9Block = `<div class="compare-block"><div class="compare-block-head"><div><h3>9-type healthy pancreas reference composition side by side</h3><p>Top bar: PDAC; bottom bar: Adjacent pancreas (shared scale 0–${fix(max9 * 100, 0)}%); cohort paired Wilcoxon adjusted p shown from n = ${num(nCohortPairs)} pairs.</p></div></div>
-    <div class="compare-grid cols-${nCols}">${ref9Cols}</div></div>`;
-
-  /* 4. Plot 3 — Per-Patient Gene Expression & PDAC / Adjacent Ratio Side-by-Side */
-  const panelKey = COMPARE_PATIENT_PANELS[cm.patientGenePanel] ? cm.patientGenePanel : 'pdac';
-  const panelGenes = COMPARE_PATIENT_PANELS[panelKey].genes;
-  const bulkReady = !!d.bulkAll || panelGenes.every(g => !!bulkOfGene(d, g));
-  let geneBlock = '';
-  if (!bulkReady) {
-    geneBlock = `<div class="compare-block"><div class="compare-block-head"><div><h3>Per-patient gene expression &amp; PDAC / adjacent ratio</h3></div></div><p class="note is-loading">Loading per-sample expression across all 36 patients…</p></div>`;
-  } else {
-    const gData = panelGenes.map(sym => {
-      const rnaAll = rnaRatioRows(d, sym) || [];
-      const rnaByP = new Map(rnaAll.map(r => [r.p, r]));
-      const pr = d.protein ? protDemoRows(d, sym) : null;
-      const prByP = new Map((pr?.rows || []).map(r => [r.p, r]));
-      const deX = lookupDe(d, sym);
-      return { sym, rnaMed: rnaAll.length ? ratioMedian(rnaAll) : NaN, rnaN: rnaAll.length, deX, rnaByP, prByP, prStats: pr?.stats || null };
-    });
-    const allR = gData.flatMap(g => [g.rnaMed, ...sel.map(p => g.rnaByP.get(p.id)?.r)]).filter(Number.isFinite);
-    const lo = Math.min(-1, ...(allR.length ? allR : [-1])) * 1.12, hi = Math.max(1, ...(allR.length ? allR : [1])) * 1.12;
-    const L = 52, W = Math.max(660, gData.length * 96), T = 14, H = 200, B = 58, cw = W / gData.length, Y = v => T + H - (v - lo) / ((hi - lo) || 1) * H;
-    const axis = ticksFor(lo, hi, 5).map(v => `<line x1="${L - 4}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><text x="${L - 7}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
-    const zeroLine = `<line x1="${L}" x2="${L + W}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#344054" stroke-dasharray="4 3"/>`;
-    const gCols = gData.map((g, gi) => {
-      const xC = L + cw * (gi + .5);
-      const cLine = Number.isFinite(g.rnaMed) ? `<line x1="${(xC - cw * .36).toFixed(1)}" x2="${(xC + cw * .36).toFixed(1)}" y1="${Y(g.rnaMed).toFixed(1)}" y2="${Y(g.rnaMed).toFixed(1)}" stroke="#0b1f33" stroke-width="2" stroke-dasharray="3 2"><title>${esc(g.sym)} cohort median log2 ratio (n = ${g.rnaN}): ${ratioVal(g.rnaMed)}</title></line>` : '';
-      const ptsSvg = sel.map((p, si) => {
-        const rec = g.rnaByP.get(p.id); if (!rec || !Number.isFinite(rec.r)) return '';
-        const off = sel.length === 1 ? 0 : ((si / (sel.length - 1)) - .5) * cw * .56;
-        const x = xC + off, y0 = Y(0), y1 = Y(rec.r), col = cmpSlotColor(si);
-        return `<line x1="${x.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${col}" stroke-width="2.2" stroke-opacity=".75"/>`
-          + `<circle cx="${x.toFixed(1)}" cy="${y1.toFixed(1)}" r="4.5" fill="${col}" stroke="#fff" stroke-width=".9"><title>${esc(p.id)} · ${esc(g.sym)}: PDAC ${ratioVal(rec.t)}, Adjacent ${ratioVal(rec.a)}, log2 ratio ${ratioVal(rec.r)} (${ratioFoldWords(rec.r, c)})</title></circle>`;
-      }).join('');
-      return `${cLine}${ptsSvg}<text x="${xC.toFixed(1)}" y="${T + H + 15}" text-anchor="middle" fill="#0b1f33" font-weight="600" font-style="italic">${esc(g.sym)}</text><text x="${xC.toFixed(1)}" y="${T + H + 29}" text-anchor="middle">adj. p ${esc(lookupP(g.deX?.padj))}</text><text x="${xC.toFixed(1)}" y="${T + H + 42}" text-anchor="middle">n = ${num(g.rnaN)}</text>`;
-    }).join('');
-    const gSvg = `<div class="compare-svg-wrap"><svg class="svgplot" viewBox="0 0 ${L + W + 10} ${T + H + B}" role="img" aria-label="Per-patient RNA log2 PDAC to adjacent ratio across selected genes"><g font-size="10.5" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/>${zeroLine}${gCols}<text class="axis-title" transform="translate(12 ${T + H / 2}) rotate(-90)" text-anchor="middle" fill="#344054">log2(PDAC / Adjacent) RNA</text></g></svg></div>`;
-    const gRows = gData.map(g => `<tr><td><b><i>${esc(g.sym)}</i></b>${surfaceBadgeHtml(d, g.sym)}</td>${sel.map(p => {
-      const r = g.rnaByP.get(p.id), pr = g.prByP.get(p.id);
-      return `<td class="num">${r ? `<b>${fixSigned(r.r, 2)}</b><small>T ${fix(r.t, 1)} / N ${fix(r.a, 1)}${pr ? ` · Prot ${fixSigned(pr.r, 2)}` : ''}</small>` : '—'}</td>`;
-    }).join('')}<td class="num">${g.deX ? `${fixSigned(lookupNz(g.deX.lfc), 2)}<small>adj. p ${esc(lookupP(g.deX.padj))} · n = ${num(g.rnaN)}</small>` : '—'}</td><td class="num">${g.prStats && g.prStats[0] >= PROT_MIN ? `${fixSigned(g.prStats[1], 2)}<small>adj. p ${esc(fmtP(g.prStats[3]))} · n = ${num(g.prStats[0])}</small>` : '—'}</td></tr>`).join('');
-    const panelBtns = Object.entries(COMPARE_PATIENT_PANELS).map(([k, v]) => `<button type="button" class="${k === panelKey ? 'active' : ''}" data-cmp-ptpanel="${k}">${esc(v.label)}</button>`).join('');
-    geneBlock = `<div class="compare-block"><div class="compare-block-head"><div><h3>Per-patient gene expression &amp; PDAC / adjacent ratio side by side</h3><p>Lollipop stems show each patient's log2(PDAC ÷ Adjacent) RNA ratio relative to 0 (1×); dashed black bars show the n = ${num(nCohortPairs)} cohort median with paired bulk RNA adjusted p.</p></div>
-      <div class="segmented" role="group" aria-label="Patient comparison gene panel">${panelBtns}</div></div>
-      ${gSvg}
-      <div class="legend static">${sel.map((p, i) => `<span><span class="swatch" style="background:${cmpSlotColor(i)}"></span>${esc(p.id)} (Stage ${esc(p.stage || '—')})</span>`).join('')}<span><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#0b1f33" stroke-width="2" stroke-dasharray="3 2"/></svg>Cohort median (n = ${num(nCohortPairs)})</span></div>
-      <div class="table-wrap" style="margin-top:10px"><table class="table compact"><thead><tr><th>Gene</th>${sel.map((p, i) => `<th class="num"><span class="swatch" style="background:${cmpSlotColor(i)};margin-right:4px"></span>${esc(p.id)}<small>RNA log2 ratio (T / N)</small></th>`).join('')}<th class="num">Cohort RNA<small>shrunk log2FC · adj. p</small></th><th class="num">Demo Protein<small>med log2 ratio · adj. p</small></th></tr></thead><tbody>${gRows}</tbody></table></div></div>`;
-  }
-
-  /* 5. Plot 4 — Single-Cell UMAP Maps Side-by-Side */
-  const mapBlock = d.cells?.length ? `<div class="compare-block"><div class="compare-block-head"><div><h3>Single-cell profile maps side by side (9-type healthy reference projection)</h3><p>Each patient's PDAC (dark outline) and Adjacent (light outline) profiles colored by cell type on the shared UMAP frame (all other profiles in gray).</p></div></div>
-    <div class="compare-grid cols-${nCols}">${sel.map((p, i) => `<div class="compare-col-card" style="border-top-color:${cmpSlotColor(i)}"><div class="compare-col-head"><div class="compare-col-title">${esc(p.id)}</div><span class="badge muted">${p.scShown ? `n = ${num(p.scShown)} shown` : 'Bulk only'}</span></div>${cmpPatientUmapSvg(d, p, { space: state.mapSpace })}</div>`).join('')}</div></div>` : '';
-
-  return `<div class="compare-grid cols-${nCols}">${cards}</div>${unifiedBlock}${ref9Block}${geneBlock}${mapBlock}`;
-}
-
-/* ---------- Mode 2: Compare Cell Types — 12-Type Tumor Unified (up to 4) ---------- */
-function cmpRenderUnifiedTypes(d) {
-  const cm = state.compare, c = d.comparison, u = c?.unifiedDeconv;
-  if (!u || !Array.isArray(u.table)) return '<div class="empty">12-type Tumor Unified composition is not available for this dataset.</div>';
-  const all = cmpUnifiedTypes(d), byId = new Map(all.map(x => [x.id, x]));
-  const sel = cm.unifiedTypes.map(id => byId.get(id)).filter(Boolean).slice(0, COMPARE_MAX);
-  if (!sel.length) return '<div class="empty">Select 1 to 4 Tumor Unified cell types above to compare their distributions side by side.</div>';
-  const isCons = state.deconvMethod === 'consensus';
-  const fk = isCons ? 'fractionsConsensus' : 'fractionsUnified';
-  const natKey = isCons ? 'top3_nat_median_pct' : 'epic_nat_median_pct';
-  const pdacKey = isCons ? 'top3_pdac_median_pct' : 'epic_pdac_median_pct';
-  const diffKey = isCons ? 'top3_median_diff_pp' : 'epic_median_diff_pp';
-  const pKey = isCons ? 'top3_pvalue' : 'epic_pvalue';
-  const padjKey = isCons ? 'top3_padj' : 'epic_padj';
-  const pdacS = d.samples.filter(s => c.samples?.[s.id] === c.test);
-  const natS = d.samples.filter(s => c.samples?.[s.id] === c.reference);
-  const sharedYMax = Math.min(100, Math.max(15, Math.ceil(Math.max(
-    ...sel.flatMap(t => [...pdacS, ...natS].map(s => (s[fk]?.[t.id] ?? 0) * 100))
-  ) / 10) * 10) * 1.06);
-
-  const cards = sel.map((t, idx) => {
-    const cols = [
-      { label: c.test, short: 'PDAC', color: GROUP_COLOR[0], pts: pdacS.map(s => ({ name: sampleLabel(s.id), v: (s[fk]?.[t.id] ?? NaN) * 100, p: patientOf(s) })).filter(x => Number.isFinite(x.v)) },
-      { label: c.reference, short: 'Adjacent', color: GROUP_COLOR[1], pts: natS.map(s => ({ name: sampleLabel(s.id), v: (s[fk]?.[t.id] ?? NaN) * 100, p: patientOf(s) })).filter(x => Number.isFinite(x.v)) },
-    ];
-    return `<div class="compare-col-card" style="border-top-color:${t.color}" data-compare-unified="${esc(t.id)}">
-      <div class="compare-col-head"><div><div class="compare-col-title"><span class="swatch" style="background:${t.color};margin-right:6px"></span>${esc(t.label)}</div><div class="compare-col-sub">n = ${num(t.n_pairs || 36)} paired patients (72 samples)</div></div><span class="badge ${t[padjKey] < 0.05 ? 'accent' : 'muted'}">FDR q = ${esc(cmpFmtQ(t[padjKey]))}</span></div>
-      ${cmpViolinSvg(cols, { yMax: sharedYMax, title: `${t.label} PDAC vs Adjacent distribution` })}
-      <div class="compare-mini-grid">
-        <div class="compare-mini-stat"><small>PDAC median</small><b>${fix(t[pdacKey], 1)}%</b><span class="sub">${isCons ? `IQR ±${fix(t.top3_iqr_pdac_med_pp, 1)} pp` : `n = ${num(pdacS.length)}`}</span></div>
-        <div class="compare-mini-stat"><small>Adjacent median</small><b>${fix(t[natKey], 1)}%</b><span class="sub">${isCons ? `IQR ±${fix(t.top3_iqr_nat_med_pp, 1)} pp` : `n = ${num(natS.length)}`}</span></div>
-        <div class="compare-mini-stat"><small>Paired shift (PDAC − NAT)</small><b>${fixSigned(t[diffKey], 1)} pp</b><span class="sub">n = ${num(t.n_pairs || 36)} pairs</span></div>
-        <div class="compare-mini-stat"><small>Wilcoxon p / FDR q</small><b>q = ${esc(cmpFmtQ(t[padjKey]))}</b><span class="sub">raw p = ${esc(cmpFmtQ(t[pKey]))}</span></div>
-      </div>
-    </div>`;
-  }).join('');
-  const tableRows = sel.map(t => `<tr><td><span class="swatch" style="background:${t.color};margin-right:6px"></span><b>${esc(t.label)}</b></td><td class="num">${num(t.n_pairs || 36)}</td><td class="num">${fix(t[pdacKey], 1)}%</td><td class="num">${fix(t[natKey], 1)}%</td><td class="num">${fixSigned(t[diffKey], 1)} pp</td>${isCons ? `<td class="num">±${fix(t.top3_iqr_pdac_med_pp, 1)} / ±${fix(t.top3_iqr_nat_med_pp, 1)} pp</td>` : ''}<td class="num">${esc(cmpFmtQ(t[pKey]))}</td><td class="num"><b>${esc(cmpFmtQ(t[padjKey]))}</b></td></tr>`).join('');
-  return `<div class="controls" style="justify-content:space-between;margin-bottom:12px"><span class="note" style="margin:0">Shared Y-axis (0–${fix(sharedYMax, 0)}%) across all selected cell types; gray lines connect paired PDAC &amp; Adjacent samples of the same patient.</span>
-    <div class="segmented" role="group" aria-label="12-type deconvolution method"><button type="button" class="${!isCons ? 'active' : ''}" data-deconv-method="epic">EPIC (primary)</button><button type="button" class="${isCons ? 'active' : ''}" data-deconv-method="consensus">Top-3 Consensus Median</button></div></div>
-    <div class="compare-grid cols-${sel.length}">${cards}</div>
-    <div class="compare-block"><div class="table-wrap"><table class="table compact"><thead><tr><th>Cell type</th><th class="num">Paired patients (n)</th><th class="num">PDAC median (%)</th><th class="num">Adjacent median (%)</th><th class="num">Paired shift</th>${isCons ? '<th class="num">Cross-method IQR (PDAC / NAT)</th>' : ''}<th class="num">Raw p</th><th class="num">FDR q ${infoPill('fdr_q_value')}</th></tr></thead><tbody>${tableRows}</tbody></table></div></div>`;
-}
-
-/* ---------- Mode 3: Compare Cell Types — 9-Type Healthy Reference (up to 4) ---------- */
-function cmpRenderRefTypes(d) {
-  const cm = state.compare, c = d.comparison;
-  const allNames = (d.cellTypes || []).map(t => t.name);
-  const sel = cm.refTypes.filter(t => allNames.includes(t)).slice(0, COMPARE_MAX);
-  if (!sel.length) return '<div class="empty">Select 1 to 4 healthy-reference cell types above to compare composition, markers, signaling, and metabolism side by side.</div>';
-  const compBy = new Map((c?.composition?.table || []).map(r => [r.cell_type, r]));
-  const hc = healthyComposition(d), flagged = new Set(Object.values(c?.composition?.flaggedSamples || {}).flat());
-  const pdacS = d.samples.filter(s => c?.samples?.[s.id] === c.test), natS = d.samples.filter(s => c?.samples?.[s.id] === c.reference);
-  const sharedYMax = Math.min(100, Math.max(15, Math.ceil(Math.max(
-    ...sel.flatMap(t => [...pdacS, ...natS].map(s => (s.fractions?.[t] ?? 0) * 100)),
-    ...(hc ? sel.flatMap(t => hc.donors.map(x => (x.f[t] ?? 0) * 100)) : [])
-  ) / 10) * 10) * 1.06);
-
-  const violinCards = sel.map(t => {
-    const q = compBy.get(t), col = typeColor(t);
-    const cols = [
-      { label: c.test, short: 'PDAC', color: GROUP_COLOR[0], pts: pdacS.map(s => ({ name: sampleLabel(s.id), v: (s.fractions?.[t] ?? NaN) * 100, p: patientOf(s), out: flagged.has(s.id) })).filter(x => Number.isFinite(x.v)) },
-      { label: c.reference, short: 'Adjacent', color: GROUP_COLOR[1], pts: natS.map(s => ({ name: sampleLabel(s.id), v: (s.fractions?.[t] ?? NaN) * 100, p: patientOf(s), out: flagged.has(s.id) })).filter(x => Number.isFinite(x.v)) },
-      ...(hc ? [{ label: hc.label, short: 'Healthy', color: HEALTHY_COLOR, healthy: true, pts: hc.donors.map(x => ({ name: `donor ${x.id}`, v: x.f[t] * 100 })).filter(x => Number.isFinite(x.v)) }] : []),
-    ];
-    return `<div class="compare-col-card" style="border-top-color:${col}" data-compare-reftype="${esc(t)}">
-      <div class="compare-col-head"><div><div class="compare-col-title"><span class="swatch" style="background:${col};margin-right:6px"></span>${esc(typeLabel(t))}</div><div class="compare-col-sub">n = ${num(q?.n_pairs || 36)} pairs${hc ? ` · n = ${num(hc.donors.length)} healthy donors` : ''}</div></div><span class="badge ${q && q.padj < 0.05 ? 'accent' : 'muted'}">adj. p ${esc(q ? fmtCompP(q.padj, c.composition) : '—')}</span></div>
-      ${cmpViolinSvg(cols, { yMax: sharedYMax, title: `${typeLabel(t)} composition across groups` })}
-      <div class="compare-mini-grid">
-        <div class="compare-mini-stat"><small>PDAC / Adjacent med.</small><b>${q ? `${samplesFix(q.median_test_pct)}% / ${samplesFix(q.median_reference_pct)}%` : '—'}</b><span class="sub">${q ? `shift ${samplesSigned(q.median_paired_difference_pp ?? q.median_difference_pp)} pp` : ''}</span></div>
-        <div class="compare-mini-stat"><small>Healthy ref (n = ${hc ? num(hc.donors.length) : 0})</small><b>${hc ? `${samplesFix(hc.median[t] * 100)}%` : '—'}</b><span class="sub">counted ref cells</span></div>
-      </div>
-    </div>`;
-  }).join('');
-
-  /* Side-by-side Marker genes distinguishing the selected types */
-  const gRows = geneRows(d);
-  const typeIdx = Object.fromEntries(d.cellTypes.map((t, i) => [t.name, i]));
-  const selMarkers = gRows.filter(r => sel.includes(r.top) || sel.some(t => (r.v[typeIdx[t]] || 0) >= 1.5))
-    .sort((a, b) => Math.max(...sel.map(t => b.v[typeIdx[t]] || 0)) - Math.max(...sel.map(t => a.v[typeIdx[t]] || 0))).slice(0, 12);
-  const mMax = Math.max(1, ...selMarkers.flatMap(r => sel.map(t => r.v[typeIdx[t]] || 0)));
-  const markerBlock = selMarkers.length ? `<div class="compare-block"><div class="compare-block-head"><div><h3>Top marker genes across selected cell types</h3><p>Mean estimated expression log(1 + counts per 10,000) alongside bulk PDAC vs. Adjacent DE (n = ${num(ratioPatients(d).length)} pairs).</p></div></div>
-    <div class="table-wrap"><table class="table compact"><thead><tr><th>Gene</th><th>Known marker of</th>${sel.map(t => `<th class="num"><span class="swatch" style="background:${typeColor(t)};margin-right:4px"></span>${esc(typeLabel(t))}</th>`).join('')}<th class="num">Bulk log2FC</th><th class="num">Bulk adj. p</th></tr></thead><tbody>
-    ${selMarkers.map(r => `<tr><td><b><i>${esc(r.gene)}</i></b></td><td>${esc(r.info?.marks || '—')}</td>${sel.map(t => { const v = r.v[typeIdx[t]]; return `<td class="num"><span class="heat" style="${heat(v, 0, mMax)}">${sig(v)}</span></td>`; }).join('')}<td class="num">${r.de ? fixSigned(lookupNz(r.de.log2FCShrunk), 2) : '—'}</td><td class="num">${r.de ? esc(lookupP(r.de.padj)) : '—'}</td></tr>`).join('')}
-    </tbody></table></div></div>` : '';
-
-  /* Side-by-side PROGENy signaling across selected cell types */
-  let sigBlock = '';
-  const G = d.genesets;
-  if (G?.collections?.PROGENY?.sets?.length) {
-    const bulkProg = new Map((c?.pathways?.progeny || []).map(x => [x.pathway, x]));
-    const gc = groupComparisonOf(d, G);
-    const progSets = G.collections.PROGENY.sets.slice().sort((a, b) => {
-      const sp = s => { const vs = sel.map(t => s.activity[G.cellTypes.indexOf(t)]).filter(Number.isFinite); return vs.length ? Math.max(...vs) - Math.min(...vs) : 0; };
-      return sp(b) - sp(a);
-    });
-    const pLim = Math.max(1, ...progSets.flatMap(s => sel.map(t => Math.abs(s.activity[G.cellTypes.indexOf(t)] || 0))));
-    sigBlock = `<div class="compare-block"><div class="compare-block-head"><div><h3>PROGENy signaling pathways across selected cell types</h3><p>Cell-type activity scores (relative units) with 36-patient bulk PROGENy t-value &amp; adjusted p, plus within-cell-type paired PDAC vs. Adjacent p where assessable.</p></div></div>
-      <div class="table-wrap"><table class="table compact"><thead><tr><th>PROGENy pathway</th>${sel.map(t => `<th class="num"><span class="swatch" style="background:${typeColor(t)};margin-right:4px"></span>${esc(typeLabel(t))}<small>score (within-type adj. p)</small></th>`).join('')}<th class="num">Bulk t-value<small>n = 36 pairs</small></th><th class="num">Bulk adj. p</th></tr></thead><tbody>
-      ${progSets.map(s => {
-        const bp = bulkProg.get(s.label) || bulkProg.get(s.id.replace(/^PROGENY_/, ''));
-        return `<tr><td><b>${esc(s.label)}</b></td>${sel.map(t => {
-          const ti = G.cellTypes.indexOf(t), v = s.activity[ti], rec = gc?.bySet?.[s.id]?.[t];
-          return `<td class="num"><span class="heat" style="${diverge(v, pLim)}">${sig(v)}</span>${rec ? `<small>Δ${fixSigned(rec.medianDiff, 2)} · adj. p ${esc(fmtP(rec.padj))} (n=${rec.n})</small>` : ''}</td>`;
-        }).join('')}<td class="num">${bp ? fixSigned(bp.score, 2) : '—'}</td><td class="num">${bp ? esc(fmtP(bp.padj)) : '—'}</td></tr>`;
-      }).join('')}
-      </tbody></table></div></div>`;
-  } else if (d.genesetsUrl) {
-    sigBlock = '<div class="compare-block"><p class="note is-loading">Loading cell-type signaling pathways…</p></div>';
-  }
-
-  /* Side-by-side Top 10 Reactome Release 97 metabolic pathways distinguishing selected types */
-  let metBlock = '';
-  if (d.pathways?.length) {
-    const scored = d.pathways.map(p => {
-      const vs = sel.map(t => p.activity[typeIdx[t]]).filter(Number.isFinite);
-      return { p, diff: vs.length >= 2 ? Math.max(...vs) - Math.min(...vs) : (vs[0] || 0) };
-    }).sort((a, b) => b.diff - a.diff).slice(0, 10);
-    const aMax = Math.max(1, ...scored.flatMap(({ p }) => sel.map(t => p.activity[typeIdx[t]] || 0)));
-    metBlock = `<div class="compare-block"><div class="compare-block-head"><div><h3>Top Reactome Release 97 metabolic pathways distinguishing selected cell types</h3><p>Activity (univariate linear model t-statistic; z-score in parentheses) paired with 36-patient bulk NES &amp; FDR q.</p></div></div>
-      <div class="table-wrap"><table class="table compact"><thead><tr><th>Reactome pathway</th><th>Sub-domain</th>${sel.map(t => `<th class="num"><span class="swatch" style="background:${typeColor(t)};margin-right:4px"></span>${esc(typeLabel(t))}</th>`).join('')}<th class="num">36-pt Bulk NES</th><th class="num">Bulk FDR q</th></tr></thead><tbody>
-      ${scored.map(({ p }) => `<tr><td><b>${esc(p.name)}</b><small>${esc(p.id)}</small></td><td><span class="badge">${esc(p.category)}</span></td>${sel.map(t => { const ti = typeIdx[t], v = p.activity[ti], z = p.z[ti]; return `<td class="num"><span class="heat" style="${heat(v, 0, aMax)}">${sig(v)}</span><small>z ${fixSigned(z, 2)}</small></td>`; }).join('')}<td class="num">${Number.isFinite(p.bulk?.nes) ? fixSigned(p.bulk.nes, 2) : '—'}</td><td class="num">${esc(cmpFmtQ(p.bulk?.padj))}</td></tr>`).join('')}
-      </tbody></table></div></div>`;
-  }
-
-  return `<div class="compare-grid cols-${sel.length}">${violinCards}</div>${markerBlock}${sigBlock}${metBlock}`;
-}
-
-/* ---------- Mode 4: Compare Genes (up to 4 of 20,009 tested genes) ---------- */
-function cmpRenderGenes(d) {
-  const cm = state.compare, c = d.comparison;
-  const sel = cm.genes.slice(0, COMPARE_MAX);
-  if (!sel.length) return '<div class="empty">Search and select 1 to 4 tested genes above to compare expression, PDAC/adjacent ratios, mutations, and cell-type specificity side by side.</div>';
-  const nPairs = ratioPatients(d).length;
-  const bulkReady = !!d.bulkAll || sel.every(g => !!bulkOfGene(d, g));
-  const exprBy = cm.geneExprBy === 'stage' ? 'stage' : 'tissue';
-  const ratioBy = cm.geneRatioBy === 'stage' ? 'stage' : 'all';
-
-  /* Shared Y-bounds for expression strips & ratio plots */
-  const bulks = sel.map(sym => { const bg = bulkOfGene(d, sym); return bg ? Object.fromEntries(bg.samples.map((s, i) => [s, bg.values[i]])) : null; });
-  const exprAllV = bulks.flatMap(b => (b ? Object.values(b).filter(Number.isFinite) : []));
-  const exprBounds = exprAllV.length ? [Math.max(0, Math.min(...exprAllV) - 0.6), Math.max(...exprAllV) + 0.6] : null;
-  const ratioBundles = sel.map(sym => {
-    const rna = rnaRatioRows(d, sym) || [], P = d.protein ? protDemoRows(d, sym) : null, x = lookupDe(d, sym);
-    const testLine = (rows, adj) => (rows.length < PROT_MIN ? 'too few to test' : adj !== undefined ? `adj. p ${adj}` : `p ${fmtP(ratioGroupP(rows))}`);
-    const boxes = [];
-    if (ratioBy === 'stage') {
-      for (const g of ratioStageGroups(rna)) boxes.push({ kind: 'rna', rows: g.rows, label: 'RNA', group: g.label, key: `rna-${g.key}`, test: testLine(g.rows), unit: ratioUnits.rna });
-      if (P && !P.absent) for (const g of ratioStageGroups(P.rows)) boxes.push({ kind: 'protein', rows: g.rows, label: 'Protein', group: g.label, key: `protein-${g.key}`, test: testLine(g.rows), unit: ratioUnits.protein });
-    } else {
-      if (rna.length) boxes.push({ kind: 'rna', rows: rna, label: 'RNA', group: 'All patients', key: 'rna', test: testLine(rna, lookupP(x?.padj)), unit: ratioUnits.rna });
-      if (P && !P.absent && P.rows.length) boxes.push({ kind: 'protein', rows: P.rows, label: 'Protein', group: `${P.rows.length} of ${nPairs}`, key: 'protein', test: testLine(P.rows, fmtP(P.stats[3])), unit: ratioUnits.protein });
-    }
-    return { sym, rna, P, x, boxes };
-  });
-  const ratioAllR = ratioBundles.flatMap(b => b.boxes.flatMap(bx => bx.rows.map(r => r.r))).filter(Number.isFinite);
-  let ratioBounds = null;
-  if (ratioAllR.length) {
-    let lo = Math.min(0, ...ratioAllR), hi = Math.max(0, ...ratioAllR);
-    if (hi - lo < 2) { const m = (hi + lo) / 2; lo = Math.min(lo, m - 1); hi = Math.max(hi, m + 1); }
-    const pad = (hi - lo) * .1; ratioBounds = [lo - pad, hi + pad];
-  }
-  const typeVecs = sel.map(sym => typeValues(d, sym));
-  const typeMax = Math.max(1, ...typeVecs.flatMap(v => (v || []).filter(Number.isFinite)));
-
-  const summaryCards = sel.map((sym, idx) => {
-    const sc = cmpSlotColor(idx), x = lookupDe(d, sym), info = lookupGeneInfo(d, sym);
-    const pr = d.protein ? protDemoRows(d, sym) : null, Pq = d.proteinCptac3, qi = Pq ? Pq.index.get(sym) : undefined, qs = qi !== undefined ? Pq.stats[qi] : null;
-    const mRec = d.mutations?.genes?.[sym], mN = mRec ? mRec.n : 0, mTot = d.mutations?.patients?.length || nPairs;
-    const gq = d.gtexGenes && d.gtexGenes.index.has(sym) ? d.gtexGenes.gtex[d.gtexGenes.index.get(sym)] : null;
-    return `<div class="compare-col-card" style="border-top-color:${sc}" data-compare-gene="${esc(sym)}">
-      <div class="compare-col-head"><div><div class="compare-col-title"><i>${esc(sym)}</i>${surfaceBadgeHtml(d, sym)}</div><div class="compare-col-sub">${esc(info?.name || info?.type || 'Tested gene')}</div></div><span class="badge ${x && x.padj < 0.05 ? 'accent' : 'muted'}">${esc(x ? lookupClsLabel(c, x.cls) : '—')}</span></div>
-      <div class="compare-mini-grid">
-        <div class="compare-mini-stat"><small>Bulk RNA (n = ${num(nPairs)} pairs)</small><b>${x ? `${fixSigned(lookupNz(x.lfc), 2)} log2FC` : '—'}</b><span class="sub">adj. p ${esc(lookupP(x?.padj))}</span></div>
-        <div class="compare-mini-stat"><small>WXS DNA mutations</small><b>${num(mN)} / ${num(mTot)}</b><span class="sub">${mN === 0 ? 'DNA exome (0 mut)' : 'CPTAC-3 tumors'}</span></div>
-        <div class="compare-mini-stat"><small>Protein Demo</small><b>${pr && !pr.absent && pr.stats?.[0] ? `${fixSigned(pr.stats[1], 2)} log2` : '—'}</b><span class="sub">${pr && !pr.absent && pr.stats?.[0] >= PROT_MIN ? `adj. p ${esc(fmtP(pr.stats[3]))} (n=${pr.stats[0]})` : 'not measured'}</span></div>
-        <div class="compare-mini-stat"><small>Protein CPTAC-3</small><b>${qs ? `${fixSigned(qs[1], 2)} log2` : '—'}</b><span class="sub">${qs && qs[0] >= PROT_MIN ? `adj. p ${esc(fmtP(qs[3]))} (n=${qs[0]})` : 'not measured'}</span></div>
-      </div>
-      ${gq ? `<div class="compare-sig-bar"><span>GTEx healthy (n = ${num(d.gtexGenes.nSamples)}):</span><b>med ${sig(gq[1])}</b><span>[Q1 ${sig(gq[0])} – Q3 ${sig(gq[2])}]</span></div>` : ''}
-    </div>`;
-  }).join('');
-
-  const exprBlock = `<div class="compare-block"><div class="compare-block-head"><div><h3>Bulk expression across samples side by side (shared Y-axis)</h3><p>Per-sample log2(normalized count + 1) across all ${num(d.samples.length)} samples (${num(nPairs)} paired patients); connecting lines join PDAC and Adjacent of the same patient.</p></div>
-    <div class="segmented" role="group" aria-label="Expression grouping"><button type="button" class="${exprBy !== 'stage' ? 'active' : ''}" data-cmp-gexpr="tissue">By tissue</button><button type="button" class="${exprBy === 'stage' ? 'active' : ''}" data-cmp-gexpr="stage">By tissue &amp; cancer stage</button></div></div>
-    ${bulkReady ? `<div class="compare-grid cols-${sel.length}">${sel.map((sym, idx) => {
-      const b = bulks[idx], x = lookupDe(d, sym);
-      return `<div class="compare-col-card" style="border-top-color:${cmpSlotColor(idx)}"><div class="compare-col-head"><div class="compare-col-title"><i>${esc(sym)}</i></div><span class="badge muted">adj. p ${esc(lookupP(x?.padj))} · n = ${num(nPairs)}</span></div>${b ? groupStrip(b, 'log2(norm count + 1)', { width: 290, height: 185, by: exprBy, yBounds: exprBounds }) : '<p class="note">Per-sample values unavailable.</p>'}</div>`;
-    }).join('')}</div>` : '<p class="note is-loading">Loading per-sample expression…</p>'}</div>`;
-
-  const ratioBlock = `<div class="compare-block"><div class="compare-block-head"><div><h3>PDAC / adjacent log2 ratio per patient side by side (shared Y-axis)</h3><p>Per-patient RNA and mass-spectrometry protein log2 ratios with n and Wilcoxon significance under every box.</p></div>
-    <div class="segmented" role="group" aria-label="Ratio grouping"><button type="button" class="${ratioBy !== 'stage' ? 'active' : ''}" data-cmp-gratio="all">All patients</button><button type="button" class="${ratioBy === 'stage' ? 'active' : ''}" data-cmp-gratio="stage">Cancer stage</button></div></div>
-    ${bulkReady ? `<div class="compare-grid cols-${sel.length}">${ratioBundles.map((rb, idx) => `<div class="compare-col-card" style="border-top-color:${cmpSlotColor(idx)}"><div class="compare-col-head"><div class="compare-col-title"><i>${esc(rb.sym)}</i></div><span class="badge muted">RNA n = ${num(rb.rna.length)}${rb.P && !rb.P.absent && rb.P.rows.length ? ` · Prot n = ${num(rb.P.rows.length)}` : ''}</span></div>${rb.boxes.length ? ratioBoxSvg(rb.boxes, c, { label: `${rb.sym} PDAC/adjacent ratio`, width: 320, yBounds: ratioBounds }) : '<p class="note">No paired ratio values.</p>'}</div>`).join('')}</div>` : '<p class="note is-loading">Loading per-patient ratios…</p>'}</div>`;
-
-  const ctBlock = `<div class="compare-block"><div class="compare-block-head"><div><h3>Estimated expression across the 9 reference cell types (shared scale)</h3><p>log(1 + counts per 10,000) across n = ${num(d.counts.cells || 7198)} estimated single-cell profiles; bars share 0–${sig(typeMax)} scale.</p></div></div>
-    <div class="compare-grid cols-${sel.length}">${sel.map((sym, idx) => {
-      const tv = typeVecs[idx];
-      const rows = tv ? d.cellTypes.map((t, i) => ({ t, v: tv[i] })).filter(x => Number.isFinite(x.v)).sort((a, b) => b.v - a.v) : [];
-      return `<div class="compare-col-card" style="border-top-color:${cmpSlotColor(idx)}"><div class="compare-col-title"><i>${esc(sym)}</i></div>${rows.length ? rows.map(r => `<div class="hbar"><span>${esc(r.t.label)}</span><span class="track"><i style="width:${(Math.max(0, r.v) / typeMax * 100).toFixed(1)}%;background:${r.t.color}"></i></span><b>${sig(r.v)}</b></div>`).join('') : '<p class="note">Not shared with healthy reference.</p>'}</div>`;
-    }).join('')}</div></div>`;
-
-  return `<div class="compare-grid cols-${sel.length}">${summaryCards}</div>${exprBlock}${ratioBlock}${ctBlock}`;
-}
-
-/* ---------- Mode 5: Compare Signaling Gene Sets (up to 4) ---------- */
-function cmpRenderSets(d) {
-  const G = d.genesets;
-  if (!G) return '<p class="note is-loading">Loading cell-type signaling gene sets…</p>';
-  const all = cmpAllSets(d), byId = new Map(all.map(s => [s.id, s]));
-  const sel = state.compare.sets.map(id => byId.get(id)).filter(Boolean).slice(0, COMPARE_MAX);
-  if (!sel.length) return '<div class="empty">Search and select 1 to 4 gene sets above to compare cell-type activity and bulk enrichment side by side.</div>';
-  const c = d.comparison, enrichIdx = c ? enrichmentIndex(c) : new Map(), gc = groupComparisonOf(d, G);
-  const progBulk = new Map((c?.pathways?.progeny || []).map(x => [`PROGENY_${x.pathway}`, x]));
-  const maxAbs = Math.max(1, ...sel.flatMap(s => s.activity.filter(Number.isFinite).map(Math.abs)));
-
-  const cards = sel.map((s, idx) => {
-    const sc = cmpSlotColor(idx), top = signalingHighest(G, s);
-    const be = enrichIdx.get(s.id) || progBulk.get(s.id) || null;
-    const bulkScore = be ? (Number.isFinite(be.nes) ? `NES ${fixSigned(be.nes, 2)}` : Number.isFinite(be.score) ? `t = ${fixSigned(be.score, 2)}` : '—') : 'Not in bulk test';
-    const bulkP = be && Number.isFinite(be.padj) ? `adj. p ${fmtP(be.padj)}` : '—';
-    const bars = G.cellTypes.map((t, ti) => {
-      const v = s.activity[ti], w = Number.isFinite(v) ? (Math.abs(v) / maxAbs * 50) : 0, left = Number.isFinite(v) ? (v >= 0 ? 50 : 50 - w) : 50;
-      const col = v >= 0 ? '#b2182b' : '#2166ac';
-      return `<div style="display:grid;grid-template-columns:86px 1fr 44px;gap:6px;align-items:center;font-size:11.5px;padding:2px 0"><span style="color:var(--ink-2)">${esc(typeLabel(t).replace(' (gamma)', ''))}</span><span style="position:relative;height:8px;background:var(--line-2);border-radius:4px"><i style="position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:#98a2b3"></i><i style="position:absolute;left:${left.toFixed(1)}%;width:${w.toFixed(1)}%;top:0;bottom:0;background:${col};border-radius:3px"></i></span><b style="text-align:right;font-variant-numeric:tabular-nums">${sig(v)}</b></div>`;
-    }).join('');
-    const setGc = gc?.bySet?.[s.id] || null;
-    const gcRows = setGc ? Object.entries(setGc).filter(([, r]) => r && r.n >= gc.minPairs).map(([t, r]) => `<tr><td>${esc(typeLabel(t))}</td><td class="num">${num(r.n)}</td><td class="num">${fixSigned(r.medianDiff, 2)}</td><td class="num">${esc(fmtP(r.padj))}</td></tr>`).join('') : '';
-    return `<div class="compare-col-card" style="border-top-color:${sc}" data-compare-set="${esc(s.id)}">
-      <div class="compare-col-head"><div><div class="compare-col-title">${esc(s.label)}</div><div class="compare-col-sub">${esc(GS_LABEL[s.collection] || s.collection)} · ${num(s.genesUsed)} / ${num(s.libraryGenes)} genes</div></div>${consensusBadge(s.consensus)}</div>
-      <div class="compare-mini-grid">
-        <div class="compare-mini-stat"><small>Highest cell type</small><b>${esc(top.clear && s.best >= 0 ? typeLabel(G.cellTypes[s.best]) : 'No clear top')}</b><span class="sub">range ${sig(s.range)}</span></div>
-        <div class="compare-mini-stat"><small>36-pt Bulk PDAC vs NAT</small><b>${esc(bulkScore)}</b><span class="sub">${esc(bulkP)} (n = 36)</span></div>
-      </div>
-      <div class="note" style="margin:4px 0 2px">Mean score by cell type (shared scale ±${sig(maxAbs)})</div>${bars}
-      ${gcRows ? `<div class="note" style="margin:8px 0 2px">Within-cell-type paired PDAC − NAT</div><div class="table-wrap"><table class="table compact"><thead><tr><th>Type</th><th class="num">n</th><th class="num">Δ med</th><th class="num">Adj. p</th></tr></thead><tbody>${gcRows}</tbody></table></div>` : ''}
-    </div>`;
-  }).join('');
-  return `<div class="compare-grid cols-${sel.length}">${cards}</div>`;
-}
-
-/* ---------- Mode 6: Compare Reactome Release 97 Metabolic Pathways (up to 4) ---------- */
-function cmpRenderMetabolism(d) {
-  const cm = state.compare;
-  const byId = new Map((d.pathways || []).map(p => [p.id, p]));
-  const sel = cm.metabolism.map(id => byId.get(id)).filter(Boolean).slice(0, COMPARE_MAX);
-  if (!sel.length) return '<div class="empty">Search and select 1 to 4 Reactome Release 97 metabolic pathways above to compare cell-type activity and 36-patient bulk enrichment side by side.</div>';
-  const zmode = cm.metScale === 'z';
-  const maxAbs = Math.max(1, ...sel.flatMap(p => (zmode ? p.z : p.activity).filter(Number.isFinite).map(Math.abs)));
-  const cards = sel.map((p, idx) => {
-    const sc = cmpSlotColor(idx), bulk = p.bulk;
-    const rows = d.cellTypes.map((t, i) => ({ t, v: zmode ? p.z[i] : p.activity[i], raw: p.activity[i], z: p.z[i] })).filter(x => Number.isFinite(x.v)).sort((a, b) => b.v - a.v);
-    const bars = rows.map(r => {
-      if (zmode) {
-        const w = Math.abs(r.v) / maxAbs * 50, left = r.v >= 0 ? 50 : 50 - w, col = r.v >= 0 ? '#b2182b' : '#2166ac';
-        return `<div style="display:grid;grid-template-columns:86px 1fr 48px;gap:6px;align-items:center;font-size:11.5px;padding:2px 0"><span>${esc(r.t.label)}</span><span style="position:relative;height:8px;background:var(--line-2);border-radius:4px"><i style="position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:#98a2b3"></i><i style="position:absolute;left:${left.toFixed(1)}%;width:${w.toFixed(1)}%;top:0;bottom:0;background:${col};border-radius:3px"></i></span><b style="text-align:right;font-variant-numeric:tabular-nums">${fixSigned(r.v, 2)}</b></div>`;
-      }
-      return `<div class="hbar"><span>${esc(r.t.label)}</span><span class="track"><i style="width:${(Math.max(0, r.v) / maxAbs * 100).toFixed(1)}%;background:${r.t.color}"></i></span><b>${sig(r.v)}</b></div>`;
-    }).join('');
-    return `<div class="compare-col-card" style="border-top-color:${sc}" data-compare-met="${esc(p.id)}">
-      <div class="compare-col-head"><div><div class="compare-col-title">${esc(p.name)}</div><div class="compare-col-sub">${esc(p.id)} · ${esc(p.category)} · ${num(p.genes.length)} genes</div></div><span class="badge ${bulk && bulk.padj < 0.05 ? 'accent' : 'muted'}">FDR q = ${esc(cmpFmtQ(bulk?.padj))}</span></div>
-      <div class="compare-mini-grid">
-        <div class="compare-mini-stat"><small>SC mean (n = ${num(d.counts.cells || 7198)})</small><b>${sig(p.score)}</b><span class="sub">spread ${sig(p.spread)}</span></div>
-        <div class="compare-mini-stat"><small>36-pt Bulk NES (n = 36)</small><b>${Number.isFinite(bulk?.nes) ? fixSigned(bulk.nes, 2) : '—'}</b><span class="sub">FDR q = ${esc(cmpFmtQ(bulk?.padj))}</span></div>
-      </div>
-      <div class="note" style="margin:2px 0">Top: <b>${esc(typeLabel(p.top || '—'))}</b> (${esc(explicitLeadBaseline(d, p))})</div>
-      ${bars}
-      ${Array.isArray(bulk?.leadingEdge) && bulk.leadingEdge.length ? `<p class="note" style="margin:4px 0 0">Leading edge: ${esc(bulk.leadingEdge.slice(0, 6).join(', '))}</p>` : ''}
-    </div>`;
-  }).join('');
-  return `<div class="controls" style="justify-content:space-between;margin-bottom:12px"><span class="note" style="margin:0">Shared scale across all selected pathways (Reactome Release 97, R-HSA-1430728).</span>
-    <div class="segmented" role="group" aria-label="Metabolic comparison scale"><button type="button" class="${!zmode ? 'active' : ''}" data-cmp-metscale="activity">Activity (t-statistic)</button><button type="button" class="${zmode ? 'active' : ''}" data-cmp-metscale="z">z-score across cell types</button></div></div>
-    <div class="compare-grid cols-${sel.length}">${cards}</div>`;
-}
-
-/* Search helper for Gene A / Gene B pair picker and Compare Genes across all 20,009 tested genes (symbol, current HGNC, or alias) */
+/* Search helper across all 20,009 tested genes (symbol, current HGNC, or alias) */
 function cmpPairGeneMatches(d, raw, excludeList = []) {
   const q = String(raw || '').trim();
   if (!q) return { hits: [], alreadyOther: null };
@@ -4907,14 +4634,8 @@ function cmpPairGeneMatches(d, raw, excludeList = []) {
       push(g, ak || null);
     }
     const ql = q.toLowerCase();
-    for (const g of L.genes) {
-      if (hits.length >= 10) break;
-      if (g.toLowerCase().startsWith(ql)) push(g);
-    }
-    for (const g of L.genes) {
-      if (hits.length >= 10) break;
-      if (g.toLowerCase().includes(ql)) push(g);
-    }
+    for (const g of L.genes) { if (hits.length >= 10) break; if (g.toLowerCase().startsWith(ql)) push(g); }
+    for (const g of L.genes) { if (hits.length >= 10) break; if (g.toLowerCase().includes(ql)) push(g); }
   } else {
     const ql = q.toLowerCase();
     for (const g of (d.bulkAll?.genes || Object.keys(d.geneExpression || {}))) {
@@ -4924,54 +4645,552 @@ function cmpPairGeneMatches(d, raw, excludeList = []) {
   }
   return { hits: hits.slice(0, 10), alreadyOther };
 }
-const COMPARE_PAIR_PRESETS = [
-  ['KRAS vs. PPIA (Cyclophilin A)', 'KRAS', 'PPIA'],
-  ['KRAS vs. TP53', 'KRAS', 'TP53'],
-  ['KRT19 vs. FAP', 'KRT19', 'FAP'],
-  ['CEACAM5 vs. CLDN18', 'CEACAM5', 'CLDN18'],
-  ['FAP vs. COL1A1', 'FAP', 'COL1A1'],
-  ['PRSS1 vs. INS', 'PRSS1', 'INS'],
-];
 
-/* ---------- Mode 7: Selectable Gene-Pair 3 Prototype Comparison Visualizations (default: KRAS vs. PPIA) ---------- */
-function cmpRenderKrasPpia(d) {
-  const cm = state.compare, c = d.comparison;
-  const gA = cm.kpGeneA || 'KRAS', gB = cm.kpGeneB || 'PPIA';
+/* ---------- Reusable Cohort Visuals: Dot-and-Whisker with Cohort Median & Direct 2D Scatter ---------- */
+function cmpStrataBoxSvg(boxes, { yLabel = '', title = '', width = 460, height = 210, cohortMedian = NaN, zeroLine = false, unitSuffix = '', yBounds = null, activeOutlier = null } = {}) {
+  const all = boxes.flatMap(b => b.pts.map(p => p.v)).filter(Number.isFinite);
+  if (!all.length) return '<p class="note">No values available for this stratum.</p>';
+  let lo = yBounds ? yBounds[0] : Math.min(...all, zeroLine ? 0 : Infinity, Number.isFinite(cohortMedian) ? cohortMedian : Infinity);
+  let hi = yBounds ? yBounds[1] : Math.max(...all, zeroLine ? 0 : -Infinity, Number.isFinite(cohortMedian) ? cohortMedian : -Infinity);
+  if (!yBounds) {
+    if (hi - lo < 1) { const m = (hi + lo) / 2; lo = m - 0.6; hi = m + 0.6; }
+    const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+  }
+  const L = 50, R = 16, T = 14, H = height, B = 52;
+  const W = Math.max(width, boxes.length * 102 + L + R);
+  const innerW = W - L - R, cw = innerW / boxes.length;
+  const Y = v => T + H - ((v - lo) / ((hi - lo) || 1)) * H;
+
+  const axis = ticksFor(lo, hi, 5).map(v => `<line x1="${L - 4}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><line x1="${L}" x2="${L + innerW}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#f1f4f8"/><text x="${L - 7}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
+  const zero = zeroLine && lo < 0 && hi > 0 ? `<line x1="${L}" x2="${L + innerW}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#667085" stroke-dasharray="3 3"/>` : '';
+  const cMed = Number.isFinite(cohortMedian) && cohortMedian >= lo && cohortMedian <= hi
+    ? `<line x1="${L}" x2="${L + innerW}" y1="${Y(cohortMedian).toFixed(1)}" y2="${Y(cohortMedian).toFixed(1)}" stroke="#0b1f33" stroke-width="1.5" stroke-dasharray="5 3"><title>Cohort median: ${fix(cohortMedian, 2)}${esc(unitSuffix)}</title></line>`
+    : '';
+
+  const body = boxes.map((b, bi) => {
+    const cx = L + cw * (bi + 0.5), col = b.color || '#0e7490';
+    const vs = b.pts.map(p => p.v).filter(Number.isFinite).sort((u, v) => u - v), n = vs.length;
+    const med = cmpQuantile(vs, 0.5), q1 = cmpQuantile(vs, 0.25), q3 = cmpQuantile(vs, 0.75);
+    const iqr = q3 - q1;
+    const wLo = vs.find(v => v >= q1 - 1.5 * iqr) ?? vs[0];
+    const wHi = [...vs].reverse().find(v => v <= q3 + 1.5 * iqr) ?? vs[n - 1];
+    const bw = Math.min(34, cw * 0.42);
+    let boxEl = '';
+    if (n >= 3) {
+      boxEl = `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${Y(wLo).toFixed(1)}" y2="${Y(wHi).toFixed(1)}" stroke="${col}" stroke-width="1.3"/>`
+        + `<line x1="${(cx - bw * 0.26).toFixed(1)}" x2="${(cx + bw * 0.26).toFixed(1)}" y1="${Y(wLo).toFixed(1)}" y2="${Y(wLo).toFixed(1)}" stroke="${col}" stroke-width="1.3"/>`
+        + `<line x1="${(cx - bw * 0.26).toFixed(1)}" x2="${(cx + bw * 0.26).toFixed(1)}" y1="${Y(wHi).toFixed(1)}" y2="${Y(wHi).toFixed(1)}" stroke="${col}" stroke-width="1.3"/>`
+        + `<rect x="${(cx - bw / 2).toFixed(1)}" y="${Y(q3).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2, Y(q1) - Y(q3)).toFixed(1)}" rx="2.5" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="1.3"/>`;
+    }
+    const medEl = Number.isFinite(med) ? `<line x1="${(cx - bw * 0.55).toFixed(1)}" x2="${(cx + bw * 0.55).toFixed(1)}" y1="${Y(med).toFixed(1)}" y2="${Y(med).toFixed(1)}" stroke="#0b1f33" stroke-width="2.2"><title>${esc(b.label)} median (n = ${n}): ${fix(med, 2)}${esc(unitSuffix)}</title></line>` : '';
+    const dots = b.pts.map((pt, pi) => {
+      const jit = ((((pi + 1) * 7919) % 53) / 53 - 0.5) * Math.min(24, cw * 0.3);
+      const isSel = activeOutlier && pt.p === activeOutlier;
+      const tip = `${pt.p}${pt.meta ? ` · ${pt.meta}` : ''} · ${b.label}: ${fix(pt.v, 2)}${unitSuffix} (click to inspect in Samples)`;
+      return `<circle class="cmp-pt-dot" data-cmp-outlier-pick="${esc(pt.p)}" cx="${(cx + jit).toFixed(1)}" cy="${Y(pt.v).toFixed(1)}" r="${isSel ? 5.4 : 3.4}" fill="${isSel ? '#b42318' : col}" fill-opacity=".86" stroke="${isSel ? '#0b1f33' : '#fff'}" stroke-width="${isSel ? 1.8 : 0.8}"><title>${esc(tip)}</title></circle>`;
+    }).join('');
+    const lbl = `<text x="${cx.toFixed(1)}" y="${T + H + 15}" text-anchor="middle" fill="#1d2939" font-weight="600">${esc(b.label)}</text>`
+      + `<text x="${cx.toFixed(1)}" y="${T + H + 29}" text-anchor="middle">n = ${num(n)}${b.sub ? ` · ${esc(b.sub)}` : ''}</text>`
+      + (b.pText ? `<text x="${cx.toFixed(1)}" y="${T + H + 42}" text-anchor="middle">${esc(b.pText)}</text>` : '');
+    return `${boxEl}${medEl}${dots}${lbl}`;
+  }).join('');
+
+  return `<div class="compare-svg-wrap"><svg class="svgplot" viewBox="0 0 ${W} ${T + H + B}" role="img" aria-label="${esc(title)}"><g font-size="10.5" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + innerW}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/><text class="axis-title" transform="translate(13 ${T + H / 2}) rotate(-90)" text-anchor="middle" fill="#344054">${esc(yLabel)}</text>${zero}${cMed}${body}</g></svg></div>`;
+}
+
+function cmpDirectScatterSvg(pairs, { id = 'cmp-scatter', xLabel, yLabel, xName, yName, tissueF = 'both', colorBy = 'stage', strataDef, guidesMode = 'none', width = 520, height = 290, activeOutlier = null } = {}) {
+  const pts = [];
+  for (const r of pairs) {
+    if (tissueF === 'both' || tissueF === 'PDAC') pts.push({ ...r, tissue: 'PDAC', x: r.tX, y: r.tY });
+    if (tissueF === 'both' || tissueF === 'Adjacent') pts.push({ ...r, tissue: 'Adjacent', x: r.aX, y: r.aY });
+  }
+  if (!pts.length) return { svg: '<p class="note">No patients match this filter.</p>', spAll: { r: NaN, p: null, n: 0 }, peAll: { r: NaN, p: null, n: 0 }, spPdac: { r: NaN, p: null, n: 0 }, spNat: { r: NaN, p: null, n: 0 }, outliers: [] };
+
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const spAll = cmpSpearman(xs, ys), peAll = cmpPearson(xs, ys);
+  const spPdac = cmpSpearman(pairs.map(r => r.tX), pairs.map(r => r.tY));
+  const spNat = cmpSpearman(pairs.map(r => r.aX), pairs.map(r => r.aY));
+
+  const xMin = Math.min(...xs), xMax = Math.max(...xs), yMin = Math.min(...ys), yMax = Math.max(...ys);
+  const xPad = Math.max(0.25, (xMax - xMin) * 0.12), yPad = Math.max(0.25, (yMax - yMin) * 0.12);
+  const x0 = xMin - xPad, x1 = xMax + xPad, y0 = yMin - yPad, y1 = yMax + yPad;
+  const L = 58, W = width, T = 16, H = height, B = 48;
+  const X = v => L + ((v - x0) / ((x1 - x0) || 1)) * W;
+  const Y = v => T + H - ((v - y0) / ((y1 - y0) || 1)) * H;
+
+  const xTicks = ticksFor(x0, x1, 6).map(v => `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${T + H}" y2="${T + H + 5}" stroke="#98a2b3"/><line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${T}" y2="${T + H}" stroke="#f1f4f8"/><text x="${X(v).toFixed(1)}" y="${T + H + 18}" text-anchor="middle">${sig(v)}</text>`).join('');
+  const yTicks = ticksFor(y0, y1, 5).map(v => `<line x1="${L - 5}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#f1f4f8"/><text x="${L - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
+
+  let guides = '';
+  if (guidesMode === 'stoich') {
+    const kLo = Math.ceil(y0 - x1), kHi = Math.floor(y1 - x0), span = Math.max(1, kHi - kLo);
+    const step = span <= 4 ? 1 : span <= 9 ? 2 : span <= 18 ? 4 : 8;
+    const kList = [];
+    for (let k = Math.ceil(kLo / step) * step; k <= kHi && kList.length < 5; k += step) kList.push(k);
+    guides = kList.map(k => {
+      const gx0 = Math.max(x0, y0 - k), gx1 = Math.min(x1, y1 - k);
+      if (gx1 <= gx0) return '';
+      const lbl = k === 0 ? '1:1' : Math.abs(k) > 6 ? `2^${k}×` : k > 0 ? `${2 ** k}:1` : `1:${2 ** -k}`;
+      return `<line x1="${X(gx0).toFixed(1)}" y1="${Y(gx0 + k).toFixed(1)}" x2="${X(gx1).toFixed(1)}" y2="${Y(gx1 + k).toFixed(1)}" stroke="#cbd5e1" stroke-dasharray="4 3"/>`
+        + `<text x="${Math.min(L + W - 4, X(gx1) - 4).toFixed(1)}" y="${Math.max(T + 12, Y(gx1 + k) - 4).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748b">${esc(yName)}:${esc(xName)} ${lbl}</text>`;
+    }).join('');
+  } else if (guidesMode === 'identity') {
+    const g0 = Math.max(x0, y0), g1 = Math.min(x1, y1);
+    if (g1 > g0) {
+      guides = `<line x1="${X(g0).toFixed(1)}" y1="${Y(g0).toFixed(1)}" x2="${X(g1).toFixed(1)}" y2="${Y(g1).toFixed(1)}" stroke="#cbd5e1" stroke-dasharray="4 3"/>`
+        + `<text x="${Math.min(L + W - 4, X(g1) - 4).toFixed(1)}" y="${Math.max(T + 12, Y(g1) - 4).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748b">1:1</text>`;
+    }
+  }
+
+  const ols = cmpOls(xs, ys);
+  let trend = '';
+  if (ols) {
+    const ty0 = Math.max(y0, Math.min(y1, ols.b0 + ols.b1 * x0));
+    const ty1 = Math.max(y0, Math.min(y1, ols.b0 + ols.b1 * x1));
+    trend = `<line x1="${X(x0).toFixed(1)}" y1="${Y(ty0).toFixed(1)}" x2="${X(x1).toFixed(1)}" y2="${Y(ty1).toFixed(1)}" stroke="#0b1f33" stroke-width="1.6" stroke-dasharray="6 3" opacity=".6"><title>Linear trend (n = ${pts.length})</title></line>`;
+  }
+
+  const colMap = Object.fromEntries((strataDef?.buckets || []).map(b => [b.key, b.color]));
+  const dotCol = p => (colorBy === 'tissue' ? (p.tissue === 'PDAC' ? GROUP_COLOR[0] : GROUP_COLOR[1]) : (colMap[p[strataDef.field]] || '#98a2b3'));
+
+  /* Identify top 3 PDAC cohort outliers by standardized distance from PDAC median */
+  const pdacPts = pts.filter(p => p.tissue === 'PDAC');
+  const medX = gcMedian(pdacPts.map(p => p.x)), medY = gcMedian(pdacPts.map(p => p.y));
+  const madX = Math.max(0.2, gcMedian(pdacPts.map(p => Math.abs(p.x - medX))) * 1.4826);
+  const madY = Math.max(0.2, gcMedian(pdacPts.map(p => Math.abs(p.y - medY))) * 1.4826);
+  const scoredOut = pdacPts.map(p => ({ p, dist: Math.hypot((p.x - medX) / madX, (p.y - medY) / madY) })).sort((a, b) => b.dist - a.dist);
+  const outliers = scoredOut.slice(0, Math.min(3, scoredOut.length)).filter(o => o.dist >= 1.8).map(o => o.p);
+  const outSet = new Set(outliers.map(o => o.p));
+
+  const pairSegs = tissueF === 'both' ? pairs.map(r => `<line x1="${X(r.aX).toFixed(1)}" y1="${Y(r.aY).toFixed(1)}" x2="${X(r.tX).toFixed(1)}" y2="${Y(r.tY).toFixed(1)}" stroke="#98a2b3" stroke-opacity=".42" stroke-width="1.1"><title>${esc(r.p)} (Stage ${esc(r.stage || '—')} · ${esc(r.sex || '—')}, age ${r.age ?? '—'}): Adjacent → PDAC</title></line>`).join('') : '';
+
+  const dots = pts.map(p => {
+    const col = dotCol(p), isAdj = p.tissue === 'Adjacent', isSel = activeOutlier && p.p === activeOutlier;
+    const tip = `${p.p} · ${p.tissue} · Stage ${p.stage || '—'} · ${p.sex || '—'}, age ${p.age ?? '—'} · ${yName}: ${fix(p.y, 2)}, ${xName}: ${fix(p.x, 2)} (click to inspect in Samples)`;
+    if (isAdj && colorBy !== 'tissue') {
+      return `<rect class="cmp-pt-dot" data-cmp-outlier-pick="${esc(p.p)}" x="${(X(p.x) - 3.6).toFixed(1)}" y="${(Y(p.y) - 3.6).toFixed(1)}" width="7.2" height="7.2" rx="1.2" fill="#fff" stroke="${isSel ? '#0b1f33' : col}" stroke-width="${isSel ? 2.2 : 1.5}"><title>${esc(tip)}</title></rect>`;
+    }
+    return `<circle class="cmp-pt-dot" data-cmp-outlier-pick="${esc(p.p)}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${isSel ? 6 : isAdj ? 3.8 : 4.7}" fill="${isAdj ? '#fff' : col}" fill-opacity="${isAdj ? 1 : .86}" stroke="${isSel ? '#0b1f33' : isAdj ? col : '#fff'}" stroke-width="${isSel ? 2.2 : isAdj ? 1.5 : 0.9}"><title>${esc(tip)}</title></circle>`;
+  }).join('');
+
+  const outLabels = pdacPts.filter(p => outSet.has(p.p) || (activeOutlier && p.p === activeOutlier)).map(p => {
+    const dx = X(p.x) > L + W * 0.78 ? -7 : 7;
+    const anc = dx < 0 ? 'end' : 'start';
+    return `<text x="${(X(p.x) + dx).toFixed(1)}" y="${(Y(p.y) - 6).toFixed(1)}" text-anchor="${anc}" font-size="9.5" font-weight="600" fill="#1d2939">${esc(p.p)}</text>`;
+  }).join('');
+
+  const svg = `<div class="compare-svg-wrap"><svg class="svgplot" id="${esc(id)}" viewBox="0 0 ${L + W + 16} ${T + H + B}" role="img" aria-label="Direct scatter plot of ${esc(yName)} versus ${esc(xName)}"><g font-size="11" fill="#667085">${xTicks}${yTicks}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/><text class="axis-title" x="${L + W / 2}" y="${T + H + 38}" text-anchor="middle" fill="#344054">${esc(xLabel)}</text><text class="axis-title" transform="translate(14 ${T + H / 2}) rotate(-90)" text-anchor="middle" fill="#344054">${esc(yLabel)}</text></g>${guides}${trend}${pairSegs}${dots}${outLabels}</svg></div>`;
+  return { svg, spAll, peAll, spPdac, spNat, outliers };
+}
+
+function cmpOutlierCalloutHtml(d) {
+  const pid = state.compare.outlierPatient;
+  if (!pid) return '';
+  const p = cmpAllPatients(d).find(x => x.id === pid);
+  if (!p) return '';
+  return `<div class="outlier-banner" id="cmp-outlier-banner">
+    <span><b>Selected patient: ${esc(p.id)}</b> · Stage ${esc(p.stage || '—')} · Grade ${esc(p.grade || '—')} · ${esc(p.sex || '—')}, age ${p.age !== null ? num(p.age) : '—'}${wxsEnabled(d) && p.krasMut ? ` · KRAS ${esc(p.krasMut)}` : ''}</span>
+    <div class="controls" style="gap:6px"><button type="button" class="btn btn-primary btn-sm" data-cmp-jump-sample="${esc(p.id)}">Inspect &amp; compare in Samples →</button><button type="button" class="btn btn-ghost btn-sm" data-cmp-clear-outlier>Dismiss</button></div>
+  </div>`;
+}
+
+/* ---------- SAMPLES TAB: Collapsible Individual Patient Comparison + Faceted Dropdown Picker ---------- */
+function samplesFilteredPatients(d) {
+  const sc = state.samplesCmp, showWxs = wxsEnabled(d);
+  const all = cmpAllPatients(d);
+  const matches = p => {
+    if (sc.facetStage !== 'all' && p.stageKey !== sc.facetStage) return false;
+    if (sc.facetSex !== 'all' && p.sex !== sc.facetSex) return false;
+    if (sc.facetGrade !== 'all' && p.grade !== sc.facetGrade) return false;
+    if (sc.facetAge !== 'all' && p.ageBucket !== sc.facetAge) return false;
+    if (sc.facetCov === 'prot' && p.protStatus !== 'both') return false;
+    if (sc.facetCov === 'sc' && !p.scShown) return false;
+    if (showWxs && sc.facetKras !== 'all') {
+      if (sc.facetKras === 'mut' && !p.krasMut) return false;
+      else if (sc.facetKras === 'wt' && p.krasMut) return false;
+      else if (sc.facetKras !== 'mut' && sc.facetKras !== 'wt' && p.krasMut !== sc.facetKras) return false;
+    }
+    return true;
+  };
+  return { all, filtered: all.filter(matches) };
+}
+
+function samplesPatientCompareCard(d) {
+  if (!d || !d.samples?.length) return '';
+  cmpSeedDefaults(d);
+  const cm = state.compare, sc = state.samplesCmp, c = d.comparison;
+  const { all: allPts, filtered } = samplesFilteredPatients(d);
+  if (!allPts.length) return '';
+  const byId = new Map(allPts.map(p => [p.id, p]));
+  const sel = cm.patients.map(id => byId.get(id)).filter(Boolean).slice(0, COMPARE_MAX);
+  const showWxs = wxsEnabled(d);
+
+  if (!sc.open) {
+    const names = sel.map(p => `${p.id} (${p.stage || '—'}, ${p.sex || '—'})`).join(' vs. ');
+    return `<section class="card section samples-cmp-card collapsed" id="samples-patient-compare">
+      <div class="card-head" style="padding:10px 16px">
+        <div><div class="card-title" style="font-size:14px">Compare individual patients (up to ${COMPARE_MAX})</div>
+          <div class="card-sub">${sel.length ? `Selected: ${esc(names)} · Filter by Stage, Sex, Grade, or Age` : 'Filter by Stage, Sex, Grade, or Age to compare 2–4 individuals against the cohort'}</div></div>
+        <button type="button" class="btn btn-secondary btn-sm" data-samples-cmp-toggle="1">Open patient diff ▾</button>
+      </div>
+    </section>`;
+  }
+
+  cmpEnsureData(d, 'patients');
+  const nCohort = allPts.length;
+  const atMax = sel.length >= COMPARE_MAX;
+  const anyFacet = sc.facetStage !== 'all' || sc.facetSex !== 'all' || sc.facetGrade !== 'all' || sc.facetAge !== 'all' || sc.facetCov !== 'all' || (showWxs && sc.facetKras !== 'all');
+  const availFiltered = filtered.filter(p => !cm.patients.includes(p.id));
+
+  /* Live facet counts on full cohort */
+  const cnt = fn => allPts.filter(fn).length;
+  const chips = sel.map((p, i) => `<span class="compare-slot-chip" style="border-color:${cmpSlotColor(i)}"><span class="slot-dot" style="background:${cmpSlotColor(i)}"></span><span>${esc(p.id)}</span><span class="slot-meta">${esc(p.stage || '—')} · ${esc(p.grade || '—')} · ${esc(p.sex || '—')}, ${p.age ?? '—'}</span><button type="button" class="slot-rm" data-cmp-rm="patients" data-cmp-id="${esc(p.id)}" aria-label="Remove ${esc(p.id)}">×</button></span>`).join('');
+
+  /* Presets dropdown */
+  const pickStage = st => allPts.find(p => p.stage === st)?.id;
+  const byMal = allPts.filter(p => Number.isFinite(p.tumor?.fractionsUnified?.malignant)).sort((a, b) => (b.tumor.fractionsUnified.malignant || 0) - (a.tumor.fractionsUnified.malignant || 0));
+  const extPair = byMal.length >= 2 ? [byMal[0].id, byMal[byMal.length - 1].id] : [];
+  const presetOpts = [
+    ['2 contrasting patients (IIB vs. IV)', ['C3L-00819', 'C3L-02899'].filter(id => byId.has(id))],
+    ['Highest vs. lowest Malignant % (2)', extPair],
+    ['4 stages (IB · IIA · III · IV)', [pickStage('IB'), pickStage('IIA'), pickStage('III'), pickStage('IV')].filter(Boolean)],
+    ['4 full-profile (RNA + Prot + SC)', ['C3L-00819', 'C3L-00640', 'C3L-02899', 'C3N-00517'].filter(id => byId.has(id))],
+  ].filter(([, arr]) => arr.length >= 2);
+
+  const krasFacetHtml = showWxs ? `<select class="select" id="facet-kras" data-samples-facet="facetKras" aria-label="Filter by KRAS mutation">
+    <option value="all"${sc.facetKras === 'all' ? ' selected' : ''}>KRAS: All</option>
+    <option value="mut"${sc.facetKras === 'mut' ? ' selected' : ''}>KRAS mutated (${num(cnt(p => !!p.krasMut))})</option>
+    <option value="G12D"${sc.facetKras === 'G12D' ? ' selected' : ''}>G12D (${num(cnt(p => p.krasMut === 'G12D'))})</option>
+    <option value="G12R"${sc.facetKras === 'G12R' ? ' selected' : ''}>G12R (${num(cnt(p => p.krasMut === 'G12R'))})</option>
+    <option value="G12V"${sc.facetKras === 'G12V' ? ' selected' : ''}>G12V (${num(cnt(p => p.krasMut === 'G12V'))})</option>
+    <option value="Q61H"${sc.facetKras === 'Q61H' ? ' selected' : ''}>Q61H (${num(cnt(p => p.krasMut === 'Q61H'))})</option>
+    <option value="wt"${sc.facetKras === 'wt' ? ' selected' : ''}>No call (${num(cnt(p => !p.krasMut))})</option>
+  </select>` : '';
+
+  const facetBar = `<div class="cmp-facet-bar" id="samples-facet-bar">
+    <select class="select" id="facet-stage" data-samples-facet="facetStage" aria-label="Filter by cancer stage">
+      <option value="all"${sc.facetStage === 'all' ? ' selected' : ''}>Stage: All (${num(nCohort)})</option>
+      <option value="I"${sc.facetStage === 'I' ? ' selected' : ''}>Stage I (${num(cnt(p => p.stageKey === 'I'))})</option>
+      <option value="II"${sc.facetStage === 'II' ? ' selected' : ''}>Stage II (${num(cnt(p => p.stageKey === 'II'))})</option>
+      <option value="III-IV"${sc.facetStage === 'III-IV' ? ' selected' : ''}>Stage III–IV (${num(cnt(p => p.stageKey === 'III-IV'))})</option>
+    </select>
+    <select class="select" id="facet-sex" data-samples-facet="facetSex" aria-label="Filter by sex">
+      <option value="all"${sc.facetSex === 'all' ? ' selected' : ''}>Sex: All</option>
+      <option value="Female"${sc.facetSex === 'Female' ? ' selected' : ''}>Female (${num(cnt(p => p.sex === 'Female'))})</option>
+      <option value="Male"${sc.facetSex === 'Male' ? ' selected' : ''}>Male (${num(cnt(p => p.sex === 'Male'))})</option>
+    </select>
+    <select class="select" id="facet-grade" data-samples-facet="facetGrade" aria-label="Filter by tumor grade">
+      <option value="all"${sc.facetGrade === 'all' ? ' selected' : ''}>Grade: All</option>
+      <option value="G1"${sc.facetGrade === 'G1' ? ' selected' : ''}>G1 (${num(cnt(p => p.grade === 'G1'))})</option>
+      <option value="G2"${sc.facetGrade === 'G2' ? ' selected' : ''}>G2 (${num(cnt(p => p.grade === 'G2'))})</option>
+      <option value="G3"${sc.facetGrade === 'G3' ? ' selected' : ''}>G3 (${num(cnt(p => p.grade === 'G3'))})</option>
+    </select>
+    <select class="select" id="facet-age" data-samples-facet="facetAge" aria-label="Filter by age decade">
+      <option value="all"${sc.facetAge === 'all' ? ' selected' : ''}>Age: All</option>
+      <option value="<60"${sc.facetAge === '<60' ? ' selected' : ''}>&lt;60 (${num(cnt(p => p.ageBucket === '<60'))})</option>
+      <option value="60-69"${sc.facetAge === '60-69' ? ' selected' : ''}>60–69 (${num(cnt(p => p.ageBucket === '60-69'))})</option>
+      <option value="70+"${sc.facetAge === '70+' ? ' selected' : ''}>≥70 (${num(cnt(p => p.ageBucket === '70+'))})</option>
+    </select>
+    <select class="select" id="facet-cov" data-samples-facet="facetCov" aria-label="Filter by data coverage">
+      <option value="all"${sc.facetCov === 'all' ? ' selected' : ''}>Coverage: All</option>
+      <option value="prot"${sc.facetCov === 'prot' ? ' selected' : ''}>Paired protein (${num(cnt(p => p.protStatus === 'both'))})</option>
+      <option value="sc"${sc.facetCov === 'sc' ? ' selected' : ''}>SC UMAP (${num(cnt(p => !!p.scShown))})</option>
+    </select>
+    ${krasFacetHtml}
+    <select class="select facet-patient-sel" id="samples-facet-patient-select" data-cmp-addselect="patients" aria-label="Add matching patient"${atMax || !availFiltered.length ? ' disabled' : ''}>
+      <option value="">+ Add patient (${num(availFiltered.length)} matching)…</option>
+      ${availFiltered.map(p => `<option value="${esc(p.id)}">${esc(p.id)} — ${esc(p.stage || '—')} · ${esc(p.grade || '—')} · ${esc(p.sex || '—')}, ${p.age ?? '—'}${showWxs && p.krasMut ? ` · KRAS ${esc(p.krasMut)}` : ''}</option>`).join('')}
+    </select>
+    <button type="button" class="btn btn-secondary btn-sm" id="samples-pick-matching" data-samples-pick-matching${!filtered.length ? ' disabled' : ''} title="Select up to 4 patients from the active filter">Pick matching (≤4)</button>
+    <select class="select" id="samples-preset-select" data-samples-preset aria-label="Patient presets">
+      <option value="">Presets…</option>
+      ${presetOpts.map(([lbl, arr]) => `<option value="${esc(arr.join('|'))}">${esc(lbl)}</option>`).join('')}
+    </select>
+    ${anyFacet ? '<button type="button" class="btn btn-ghost btn-sm" data-samples-facet-reset>Reset filters</button>' : ''}
+    <span class="cmp-facet-summary">${num(filtered.length)} / ${num(nCohort)} match</span>
+  </div>`;
+
+  /* Selected chips row */
+  const selectedRow = `<div class="compare-selected-row" style="margin-bottom:10px">
+    <span class="badge accent">${num(sel.length)} / ${COMPARE_MAX} selected</span>
+    ${chips || '<span class="note" style="margin:0">Pick 2 patients for a direct head-to-head diff (or up to 4).</span>'}
+    ${sel.length ? '<button type="button" class="btn btn-ghost btn-sm" data-cmp-clear="patients">Clear</button>' : ''}
+  </div>`;
+
+  /* Compact clinical banner (no giant vertical cards) */
+  const metaStrip = sel.length ? `<div class="patient-meta-strip">${sel.map((p, idx) => {
+    const col = cmpSlotColor(idx);
+    const protLbl = p.protStatus === 'both' ? 'Paired protein' : p.protStatus === 'tumor only' ? 'Tumor protein' : 'RNA only';
+    const wxsChips = showWxs ? `<span class="compare-mut-chips">${[['KRAS', p.krasMut], ['TP53', p.tp53Mut]].map(([g, aa]) => `<span class="badge ${aa ? 'warn' : 'muted'}">${esc(g)}: ${esc(aa || 'WT')}</span>`).join('')}</span>` : '';
+    return `<div class="patient-meta-pill" style="border-left-color:${col}" data-compare-patient="${esc(p.id)}">
+      <div><b>${esc(p.id)}</b> <span class="pm-sub">Stage ${esc(p.stage || '—')} · ${esc(p.grade || '—')} · ${esc(p.sex || '—')}, age ${p.age ?? '—'} · ${esc(protLbl)}</span></div>
+      ${wxsChips}
+    </div>`;
+  }).join('')}</div>` : '';
+
+  /* Sub-tab body: Direct Diff | Tables | SC Maps */
+  const sub = ['diff', 'tables', 'maps'].includes(sc.sub) ? sc.sub : 'diff';
+  const useRef = sc.atlas === 'ref';
+  const isCons = state.deconvMethod === 'consensus';
+  const fk = isCons ? 'fractionsConsensus' : 'fractionsUnified';
+  const uRows = c?.unifiedDeconv?.table || [];
+  let body = '';
+
+  if (!sel.length) {
+    body = '<div class="empty">Select 2 patients above (using the Stage, Sex, Grade, or Age filters) to compare them directly against the n = 36 cohort.</div>';
+  } else if (sub === 'diff') {
+    /* LEFT: Horizontal Dot-and-Whisker Cohort Overlay + Direct Patient Diff */
+    const ctList = useRef
+      ? meanComposition(d).map(t => ({ id: t.name, label: typeLabel(t.name), color: typeColor(t.name), getVal: s => (s?.fractions?.[t.name] ?? NaN) * 100 }))
+      : uRows.map(r => ({ id: r.cell_type, label: r.label.replace(' ductal-like', '').replace(' (CAF)', '').replace(' / ', '/'), color: UNIFIED_COLORS[r.cell_type] || '#667085', getVal: s => (s?.[fk]?.[r.cell_type] ?? NaN) * 100 }));
+    const pdacSamples = allPts.map(p => p.tumor).filter(Boolean);
+    const maxPct = Math.min(100, Math.max(30, Math.ceil(Math.max(
+      ...ctList.flatMap(ct => pdacSamples.map(s => ct.getVal(s)).filter(Number.isFinite))
+    ) / 10) * 10));
+    const L = 128, R = sel.length === 2 ? 78 : 20, W = 310, rowH = 23, T = 14, H = ctList.length * rowH, B = 32;
+    const X = v => L + (Math.max(0, Math.min(maxPct, v)) / (maxPct || 1)) * W;
+    const xAx = ticksFor(0, maxPct, 5).map(v => `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${T}" y2="${T + H}" stroke="#eef1f5"/><text x="${X(v).toFixed(1)}" y="${T + H + 14}" text-anchor="middle">${sig(v)}%</text>`).join('');
+    const rowsSvg = ctList.map((ct, ri) => {
+      const cy = T + ri * rowH + rowH / 2;
+      const cohortVs = pdacSamples.map(s => ct.getVal(s)).filter(Number.isFinite).sort((a, b) => a - b);
+      const q1 = cmpQuantile(cohortVs, 0.25), med = cmpQuantile(cohortVs, 0.5), q3 = cmpQuantile(cohortVs, 0.75);
+      const wLo = cohortVs[0] ?? 0, wHi = cohortVs[cohortVs.length - 1] ?? 0;
+      const bgLine = `<line x1="${X(wLo).toFixed(1)}" x2="${X(wHi).toFixed(1)}" y1="${cy.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#d0d5dd" stroke-width="1.4"/>`
+        + `<rect x="${X(q1).toFixed(1)}" y="${(cy - 4.5).toFixed(1)}" width="${Math.max(2, X(q3) - X(q1)).toFixed(1)}" height="9" rx="2" fill="#98a2b3" fill-opacity=".28"><title>${esc(ct.label)} cohort PDAC (n = ${cohortVs.length}): median ${fix(med, 1)}%, IQR ${fix(q1, 1)}–${fix(q3, 1)}%</title></rect>`
+        + `<line x1="${X(med).toFixed(1)}" x2="${X(med).toFixed(1)}" y1="${(cy - 6.5).toFixed(1)}" y2="${(cy + 6.5).toFixed(1)}" stroke="#344054" stroke-width="1.8"/>`;
+      const pVals = sel.map(p => ct.getVal(p.tumor));
+      const span = sel.length === 2 && Number.isFinite(pVals[0]) && Number.isFinite(pVals[1])
+        ? `<line x1="${X(pVals[0]).toFixed(1)}" x2="${X(pVals[1]).toFixed(1)}" y1="${cy.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#0b1f33" stroke-width="1.6" stroke-opacity=".55"/>`
+        : '';
+      const ptsMark = sel.map((p, si) => {
+        const v = pVals[si]; if (!Number.isFinite(v)) return '';
+        const col = cmpSlotColor(si), cx = X(v);
+        if (si === 1 && sel.length === 2) {
+          return `<polygon points="${cx.toFixed(1)},${(cy - 5).toFixed(1)} ${(cx + 5).toFixed(1)},${cy.toFixed(1)} ${cx.toFixed(1)},${(cy + 5).toFixed(1)} ${(cx - 5).toFixed(1)},${cy.toFixed(1)}" fill="${col}" stroke="#fff" stroke-width="0.9"><title>${esc(p.id)} · ${esc(ct.label)}: ${fix(v, 1)}% (cohort med ${fix(med, 1)}%)</title></polygon>`;
+        }
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.6" fill="${col}" stroke="#fff" stroke-width="0.9"><title>${esc(p.id)} · ${esc(ct.label)}: ${fix(v, 1)}% (cohort med ${fix(med, 1)}%)</title></circle>`;
+      }).join('');
+      const deltaTxt = sel.length === 2 && Number.isFinite(pVals[0]) && Number.isFinite(pVals[1])
+        ? `<text x="${L + W + R - 4}" y="${(cy + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="600" fill="${Math.abs(pVals[0] - pVals[1]) >= 5 ? '#0b1f33' : '#667085'}">${fixSigned(pVals[0] - pVals[1], 1)} pp</text>`
+        : '';
+      return `${bgLine}${span}${ptsMark}<text x="${L - 8}" y="${(cy + 3.5).toFixed(1)}" text-anchor="end" font-size="11" fill="#1d2939">${esc(ct.label)}</text>${deltaTxt}`;
+    }).join('');
+    const compDiffSvg = `<div class="compare-svg-wrap"><svg class="svgplot" id="samples-diff-comp-svg" viewBox="0 0 ${L + W + R} ${T + H + B}" role="img" aria-label="Selected patient composition overlaid on cohort distribution"><g font-size="10.5" fill="#667085">${xAx}<line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/>${sel.length === 2 ? `<text x="${L + W + R - 4}" y="${T - 3}" text-anchor="end" font-size="10" fill="#667085">Δ(A−B)</text>` : ''}${rowsSvg}<text class="axis-title" x="${L + W / 2}" y="${T + H + 28}" text-anchor="middle" fill="#344054">PDAC estimated fraction (%) · gray box = n = ${num(pdacSamples.length)} cohort IQR &amp; median</text></g></svg></div>`;
+
+    /* RIGHT: Direct Gene Scatter (Patient A vs. Patient B when n = 2) or Lollipop (n = 3–4) */
+    const panelKey = COMPARE_PATIENT_PANELS[sc.genePanel] ? sc.genePanel : 'divergent';
+    let geneDiffHtml = '';
+    const bulkAvail = !!d.bulkAll;
+    if (!bulkAvail) {
+      geneDiffHtml = '<p class="note is-loading">Loading per-patient expression across all 36 patients…</p>';
+    } else if (sel.length === 2) {
+      const pA = sel[0], pB = sel[1];
+      let geneList = COMPARE_PATIENT_PANELS[panelKey].genes;
+      if (!geneList) {
+        /* Top 24 most divergent genes (by |log2(PDAC/NAT)_A - log2(PDAC/NAT)_B|) across tested genes */
+        const bg = d.bulkAll;
+        const sIdx = Object.fromEntries(bg.samples.map((s, i) => [s, i]));
+        const iAt = sIdx[pA.tumor?.id], iAn = sIdx[pA.adjacent?.id], iBt = sIdx[pB.tumor?.id], iBn = sIdx[pB.adjacent?.id];
+        const scored = [];
+        for (let gi = 0; gi < bg.genes.length; gi++) {
+          const row = bg.values[gi]; if (!row) continue;
+          const rA = row[iAt] - row[iAn], rB = row[iBt] - row[iBn];
+          if (Number.isFinite(rA) && Number.isFinite(rB)) scored.push({ g: bg.genes[gi], rA, rB, d: Math.abs(rA - rB) });
+        }
+        scored.sort((a, b) => b.d - a.d);
+        geneList = scored.slice(0, 24).map(x => x.g);
+      }
+      const gPts = geneList.map(sym => {
+        const rows = rnaRatioRows(d, sym) || [];
+        const ra = rows.find(r => r.p === pA.id), rb = rows.find(r => r.p === pB.id);
+        if (!ra || !rb || !Number.isFinite(ra.r) || !Number.isFinite(rb.r)) return null;
+        return { sym, x: ra.r, y: rb.r, diff: Math.abs(ra.r - rb.r) };
+      }).filter(Boolean);
+      if (gPts.length) {
+        const allV = gPts.flatMap(g => [g.x, g.y]);
+        const lo = Math.min(-1, ...allV) - 0.6, hi = Math.max(1, ...allV) + 0.6;
+        const gL = 52, gW = 360, gT = 14, gH = 265, gB = 44;
+        const gX = v => gL + ((v - lo) / ((hi - lo) || 1)) * gW;
+        const gY = v => gT + gH - ((v - lo) / ((hi - lo) || 1)) * gH;
+        const sp = cmpSpearman(gPts.map(g => g.x), gPts.map(g => g.y));
+        const topLbl = new Set(gPts.slice().sort((a, b) => b.diff - a.diff).slice(0, 6).map(g => g.sym));
+        const tk = ticksFor(lo, hi, 5);
+        const xT = tk.map(v => `<line x1="${gX(v).toFixed(1)}" x2="${gX(v).toFixed(1)}" y1="${gT + gH}" y2="${gT + gH + 4}" stroke="#98a2b3"/><line x1="${gX(v).toFixed(1)}" x2="${gX(v).toFixed(1)}" y1="${gT}" y2="${gT + gH}" stroke="#f1f4f8"/><text x="${gX(v).toFixed(1)}" y="${gT + gH + 16}" text-anchor="middle">${sig(v)}</text>`).join('');
+        const yT = tk.map(v => `<line x1="${gL - 4}" x2="${gL}" y1="${gY(v).toFixed(1)}" y2="${gY(v).toFixed(1)}" stroke="#98a2b3"/><line x1="${gL}" x2="${gL + gW}" y1="${gY(v).toFixed(1)}" y2="${gY(v).toFixed(1)}" stroke="#f1f4f8"/><text x="${gL - 7}" y="${(gY(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
+        const diag = `<line x1="${gX(lo).toFixed(1)}" y1="${gY(lo).toFixed(1)}" x2="${gX(hi).toFixed(1)}" y2="${gY(hi).toFixed(1)}" stroke="#98a2b3" stroke-dasharray="4 3"/>`;
+        const zX = lo < 0 && hi > 0 ? `<line x1="${gX(0).toFixed(1)}" x2="${gX(0).toFixed(1)}" y1="${gT}" y2="${gT + gH}" stroke="#e4e7ec"/><line x1="${gL}" x2="${gL + gW}" y1="${gY(0).toFixed(1)}" y2="${gY(0).toFixed(1)}" stroke="#e4e7ec"/>` : '';
+        const dots = gPts.map(g => {
+          const isTop = topLbl.has(g.sym);
+          const col = g.x > g.y ? cmpSlotColor(0) : cmpSlotColor(1);
+          return `<circle cx="${gX(g.x).toFixed(1)}" cy="${gY(g.y).toFixed(1)}" r="${isTop ? 4.8 : 3.6}" fill="${col}" fill-opacity=".86" stroke="#fff" stroke-width="0.9"><title>${esc(g.sym)} · ${esc(pA.id)}: ${fixSigned(g.x, 2)}, ${esc(pB.id)}: ${fixSigned(g.y, 2)} (Δ ${fixSigned(g.x - g.y, 2)})</title></circle>`
+            + (isTop ? `<text x="${(gX(g.x) + (gX(g.x) > gL + gW * 0.78 ? -6 : 6)).toFixed(1)}" y="${(gY(g.y) - 5).toFixed(1)}" text-anchor="${gX(g.x) > gL + gW * 0.78 ? 'end' : 'start'}" font-size="9.5" font-weight="600" font-style="italic" fill="#1d2939">${esc(g.sym)}</text>` : '');
+        }).join('');
+        geneDiffHtml = `<div class="compare-svg-wrap"><svg class="svgplot" id="samples-diff-gene-svg" viewBox="0 0 ${gL + gW + 14} ${gT + gH + gB}" role="img" aria-label="Direct gene shift scatter of ${esc(pA.id)} versus ${esc(pB.id)}"><g font-size="10.5" fill="#667085">${xT}${yT}${zX}${diag}<line x1="${gL}" x2="${gL}" y1="${gT}" y2="${gT + gH}" stroke="#98a2b3"/><line x1="${gL}" x2="${gL + gW}" y1="${gT + gH}" y2="${gT + gH}" stroke="#98a2b3"/><text class="axis-title" x="${gL + gW / 2}" y="${gT + gH + 34}" text-anchor="middle" fill="${cmpSlotColor(0)}">${esc(pA.id)} log2(PDAC / Adjacent)</text><text class="axis-title" transform="translate(13 ${gT + gH / 2}) rotate(-90)" text-anchor="middle" fill="${cmpSlotColor(1)}">${esc(pB.id)} log2(PDAC / Adjacent)</text></g>${dots}</svg></div>
+        <p class="note" style="margin:4px 0 0">Points off the dashed 1:1 line show genes diverging between <b>${esc(pA.id)}</b> (teal) and <b>${esc(pB.id)}</b> (vermilion); Spearman ρ = ${Number.isFinite(sp.r) ? fix(sp.r, 2) : '—'} across ${num(gPts.length)} genes.</p>`;
+      }
+    } else {
+      /* 1, 3, or 4 patients: compact lollipop with cohort median */
+      const panelGenes = (COMPARE_PATIENT_PANELS[panelKey].genes || COMPARE_PATIENT_PANELS.pdac.genes).slice(0, 10);
+      const gData = panelGenes.map(sym => {
+        const allR = rnaRatioRows(d, sym) || [];
+        return { sym, med: allR.length ? ratioMedian(allR) : NaN, byP: new Map(allR.map(r => [r.p, r])) };
+      });
+      const vals = gData.flatMap(g => [g.med, ...sel.map(p => g.byP.get(p.id)?.r)]).filter(Number.isFinite);
+      const lo = Math.min(-1, ...(vals.length ? vals : [-1])) * 1.1, hi = Math.max(1, ...(vals.length ? vals : [1])) * 1.1;
+      const gL = 46, gW = Math.max(360, gData.length * 46), gT = 14, gH = 220, gB = 46, cw = gW / gData.length;
+      const gY = v => gT + gH - ((v - lo) / ((hi - lo) || 1)) * gH;
+      const ax = ticksFor(lo, hi, 5).map(v => `<line x1="${gL - 4}" x2="${gL}" y1="${gY(v).toFixed(1)}" y2="${gY(v).toFixed(1)}" stroke="#98a2b3"/><text x="${gL - 7}" y="${(gY(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
+      const colsSvg = gData.map((g, gi) => {
+        const xC = gL + cw * (gi + 0.5);
+        const cL = Number.isFinite(g.med) ? `<line x1="${(xC - cw * 0.34).toFixed(1)}" x2="${(xC + cw * 0.34).toFixed(1)}" y1="${gY(g.med).toFixed(1)}" y2="${gY(g.med).toFixed(1)}" stroke="#0b1f33" stroke-width="1.8" stroke-dasharray="3 2"/>` : '';
+        const stems = sel.map((p, si) => {
+          const rec = g.byP.get(p.id); if (!rec || !Number.isFinite(rec.r)) return '';
+          const off = sel.length === 1 ? 0 : ((si / (sel.length - 1)) - 0.5) * cw * 0.54;
+          const x = xC + off, col = cmpSlotColor(si);
+          return `<line x1="${x.toFixed(1)}" y1="${gY(0).toFixed(1)}" x2="${x.toFixed(1)}" y2="${gY(rec.r).toFixed(1)}" stroke="${col}" stroke-width="2"/><circle cx="${x.toFixed(1)}" cy="${gY(rec.r).toFixed(1)}" r="4" fill="${col}" stroke="#fff" stroke-width=".8"><title>${esc(p.id)} · ${esc(g.sym)}: ${fixSigned(rec.r, 2)}</title></circle>`;
+        }).join('');
+        return `${cL}${stems}<text x="${xC.toFixed(1)}" y="${gT + gH + 16}" text-anchor="middle" font-size="10" font-style="italic" fill="#1d2939">${esc(g.sym)}</text>`;
+      }).join('');
+      geneDiffHtml = `<div class="compare-svg-wrap"><svg class="svgplot" id="samples-diff-gene-svg" viewBox="0 0 ${gL + gW + 8} ${gT + gH + gB}"><g font-size="10" fill="#667085">${ax}<line x1="${gL}" x2="${gL + gW}" y1="${gY(0).toFixed(1)}" y2="${gY(0).toFixed(1)}" stroke="#344054" stroke-dasharray="4 3"/><line x1="${gL}" x2="${gL}" y1="${gT}" y2="${gT + gH}" stroke="#98a2b3"/><line x1="${gL}" x2="${gL + gW}" y1="${gT + gH}" y2="${gT + gH}" stroke="#98a2b3"/>${colsSvg}</g></svg></div>
+      <p class="note" style="margin:4px 0 0">Dashed black bars mark the n = ${num(nCohort)} cohort median log2(PDAC / Adjacent) ratio.</p>`;
+    }
+
+    const panelSelect = `<select class="select" id="samples-gene-panel-select" data-samples-genepanel aria-label="Gene panel">${Object.entries(COMPARE_PATIENT_PANELS).map(([k, v]) => `<option value="${k}"${k === panelKey ? ' selected' : ''}>${esc(v.label)}</option>`).join('')}</select>`;
+    const atlasSelect = `<select class="select" id="samples-atlas-select" data-samples-atlas aria-label="Composition atlas"><option value="unified"${!useRef ? ' selected' : ''}>12-type Tumor Unified</option><option value="ref"${useRef ? ' selected' : ''}>9-type Healthy Ref</option></select>`;
+
+    body = `<div class="grid halves">
+      <div class="compare-col-card" style="border-top-color:#0f766e">
+        <div class="compare-col-head"><div><div class="compare-col-title">Composition vs. cohort distribution (n = ${num(nCohort)})</div><div class="compare-col-sub">${sel.length === 2 ? `Direct diff: ${esc(sel[0].id)} (●) vs. ${esc(sel[1].id)} (◆) on cohort IQR` : 'Selected patients overlaid on cohort IQR &amp; median'}</div></div>${atlasSelect}</div>
+        ${compDiffSvg}
+      </div>
+      <div class="compare-col-card" style="border-top-color:#d55e00">
+        <div class="compare-col-head"><div><div class="compare-col-title">${sel.length === 2 ? `Direct gene shift: ${esc(sel[0].id)} vs. ${esc(sel[1].id)}` : 'Per-patient gene shift vs. cohort median'}</div><div class="compare-col-sub">Paired log2(PDAC ÷ Adjacent) bulk RNA</div></div>${panelSelect}</div>
+        ${geneDiffHtml}
+      </div>
+    </div>`;
+  } else if (sub === 'tables') {
+    const natKey = isCons ? 'top3_nat_median_pct' : 'epic_nat_median_pct', pdacKey = isCons ? 'top3_pdac_median_pct' : 'epic_pdac_median_pct', padjKey = isCons ? 'top3_padj' : 'epic_padj';
+    const uTableRows = uRows.map(r => `<tr><td><span class="swatch" style="background:${UNIFIED_COLORS[r.cell_type] || '#98a2b3'};margin-right:6px"></span>${esc(r.label)}</td>${sel.map(p => {
+      const vp = (p.tumor?.[fk]?.[r.cell_type] ?? NaN) * 100, vn = (p.adjacent?.[fk]?.[r.cell_type] ?? NaN) * 100;
+      return `<td class="num"><b>${fix(vp, 1)}%</b> / ${fix(vn, 1)}%<small>${Number.isFinite(vp) && Number.isFinite(vn) ? `${fixSigned(vp - vn, 1)} pp` : '—'}</small></td>`;
+    }).join('')}<td class="num">${fix(r[pdacKey], 1)}% / ${fix(r[natKey], 1)}%</td><td class="num">${esc(cmpFmtQ(r[padjKey]))}</td></tr>`).join('');
+    body = `<div class="table-wrap"><table class="table compact"><thead><tr><th>12-type Unified cell type</th>${sel.map((p, i) => `<th class="num"><span class="swatch" style="background:${cmpSlotColor(i)};margin-right:4px"></span>${esc(p.id)}<small>PDAC / NAT</small></th>`).join('')}<th class="num">Cohort med (n = ${num(nCohort)})</th><th class="num">Cohort FDR q</th></tr></thead><tbody>${uTableRows}</tbody></table></div>`;
+  } else if (sub === 'maps') {
+    body = `<div class="compare-grid cols-${sel.length}">${sel.map((p, i) => `<div class="compare-col-card" style="border-top-color:${cmpSlotColor(i)}"><div class="compare-col-head"><div class="compare-col-title">${esc(p.id)}</div><span class="badge muted">${p.scShown ? `n = ${num(p.scShown)} profiles` : 'Bulk only'}</span></div>${cmpPatientUmapSvg(d, p, { space: state.mapSpace })}</div>`).join('')}</div>`;
+  }
+
+  const subTabs = `<div class="segmented samples-cmp-subtabs" role="group" aria-label="Patient comparison view">
+    ${[['diff', 'Direct diff'], ['tables', 'Tables'], ['maps', 'SC maps']].map(([k, l]) => `<button type="button" class="${sub === k ? 'active' : ''}" data-samples-cmpsub="${k}">${esc(l)}</button>`).join('')}
+  </div>`;
+
+  return `<section class="card section samples-cmp-card" id="samples-patient-compare">
+    <div class="card-head">
+      <div><div class="eyebrow">Samples · Individual patient inspection</div><div class="card-title">Compare individual patients against the n = ${num(nCohort)} cohort</div><div class="card-sub">Filter by clinical attributes to pick 2–4 individuals without scrolling a long ID list; for cohort-wide analysis across all ${num(nCohort)} patients, use <b>Compare</b> in the top bar.</div></div>
+      <div class="controls">${subTabs}<button type="button" class="btn btn-secondary btn-sm" data-samples-cmp-toggle="0">Collapse ▴</button></div>
+    </div>
+    <div class="card-body">${selectedRow}${facetBar}${metaStrip}${body}</div>
+  </section>`;
+}
+
+/* Inline Mini UMAP SVG highlighting one patient's paired PDAC + Adjacent single-cell profiles */
+function cmpPatientUmapSvg(d, pat, { space = 'expression', width = 270, height = 185 } = {}) {
+  const base = (d.cells || []).filter(c => Number.isFinite(space === 'expression' ? c.ex : c.x));
+  if (!base.length) return '<p class="note">Single-cell embedding coordinates are not available.</p>';
+  const gx = c => (space === 'expression' ? c.ex : c.x), gy = c => (space === 'expression' ? c.ey : c.y);
+  const sids = new Set(pat.samples.map(s => s.id));
+  const fg = base.filter(c => sids.has(c.sample)), bg = base.filter(c => !sids.has(c.sample));
+  if (!fg.length) {
+    return `<div class="empty" style="min-height:140px;padding:16px">Bulk RNA and 12-type &amp; 9-type deconvolution available.<br><small>Not in the 12-patient single-cell profile subset (n = 0 UMAP profiles).</small></div>`;
+  }
+  const pad = 16, xs = base.map(gx), ys = base.map(gy);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const X = v => pad + ((v - x0) / ((x1 - x0) || 1)) * (width - 2 * pad);
+  const Y = v => height - pad - ((v - y0) / ((y1 - y0) || 1)) * (height - 2 * pad);
+  const color = Object.fromEntries(d.cellTypes.map(t => [t.name, t.color]));
+  const nT = pat.tumor ? fg.filter(c => c.sample === pat.tumor.id).length : 0;
+  const nA = pat.adjacent ? fg.filter(c => c.sample === pat.adjacent.id).length : 0;
+  const bgDots = bg.filter((_, i) => i % 2 === 0).map(c => `<circle cx="${X(gx(c)).toFixed(1)}" cy="${Y(gy(c)).toFixed(1)}" r="1.4" fill="#d0d5dd" fill-opacity=".5"/>`).join('');
+  const fgDots = fg.map(c => `<circle cx="${X(gx(c)).toFixed(1)}" cy="${Y(gy(c)).toFixed(1)}" r="2.6" fill="${color[c.type] || typeColor(c.type)}" fill-opacity=".88" stroke="${pat.tumor && c.sample === pat.tumor.id ? '#0b1f33' : '#fff'}" stroke-width=".45"><title>${esc(sampleLabel(c.sample))} · ${esc(typeLabel(c.type))}</title></circle>`).join('');
+  return `<svg class="svgplot" viewBox="0 0 ${width} ${height}" role="img" aria-label="Single-cell profiles of patient ${esc(pat.id)}">${bgDots}${fgDots}<g font-size="10" fill="#667085"><text x="${pad}" y="${height - 4}">n = ${num(fg.length)} profiles shown (PDAC ${num(nT)}, Adjacent ${num(nA)})</text></g></svg>`;
+}
+
+/* ---------- COMPARE TAB 1: Cohort-Powered Direct Gene Comparison (all n = 36 patients) ---------- */
+function cmpRenderGenesCohort(d) {
+  const cm = state.compare, c = d.comparison, showWxs = wxsEnabled(d);
+  const sel = (cm.genes || []).filter(Boolean).slice(0, COMPARE_MAX);
+  if (sel.length < 2) { cm.genes = ['KRAS', 'PPIA']; }
+  const genes = cm.genes.slice(0, COMPARE_MAX);
+  const gA = genes[0] || 'KRAS', gB = genes[1] || 'PPIA';
   const labelOf = sym => (sym === 'PPIA' ? 'PPIA (Cyclophilin A)' : sym);
 
-  /* Interactive Gene A / Gene B selector bar */
-  const qA_txt = cm.kpQueryA || '', qB_txt = cm.kpQueryB || '';
-  const resA = cmpPairGeneMatches(d, qA_txt, gB), resB = cmpPairGeneMatches(d, qB_txt, gA);
+  /* Search matches for Gene A, Gene B, or optional 3rd/4th */
+  const resA = cmpPairGeneMatches(d, cm.geneQueryA || '', genes.slice(1));
+  const resB = cmpPairGeneMatches(d, cm.geneQueryB || '', [gA, ...genes.slice(2)]);
+  const resX = cm.geneAddOpen ? cmpPairGeneMatches(d, cm.geneQueryExtra || '', genes) : { hits: [] };
   const mkHits = (hits, attr) => hits.length
     ? `<div class="compare-suggestions" data-kp-hits="${attr}">${hits.map(({ gene: g, via }) => { const dx = lookupDe(d, g); return `<button type="button" data-kp-${attr}="${esc(g)}">${esc(g)}${via && via.toUpperCase() !== g.toUpperCase() ? ` <small>(via ${esc(via)})</small>` : ''}${dx ? ` <small>log2FC ${fixSigned(lookupNz(dx.lfc), 2)} · adj. p ${lookupP(dx.padj)}</small>` : ''}</button>`; }).join('')}</div>`
     : '';
-  const missLine = (res, rawTxt, slotName, otherName) => res.alreadyOther
-    ? `<p class="note" style="margin:0"><b>${esc(res.alreadyOther)}</b> is already selected as ${otherName} — click <b>⇄ Swap</b> to switch slots.</p>`
-    : `<p class="note" style="margin:0">No tested gene matches “${esc(rawTxt)}” for ${slotName}.</p>`;
-  const pairPickerBar = `<div class="kp-pair-bar" id="kp-pair-picker">
-    <div class="kp-pair-inputs">
-      <div class="kp-gene-slot">
-        <span class="compare-slot-chip" style="border-color:#0f766e"><span class="slot-dot" style="background:#0f766e"></span><span>Gene A: <i>${esc(labelOf(gA))}</i></span></span>
-        <label class="search">${icon('search')}<input class="input" id="kp-gene-a-input" type="search" placeholder="Gene A: symbol or alias…" value="${esc(qA_txt)}" aria-label="Select Gene A from 20,009 tested genes" autocomplete="off" spellcheck="false"></label>
-      </div>
-      <button type="button" class="btn btn-secondary btn-sm" data-kp-swap title="Swap Gene A and Gene B">⇄ Swap</button>
-      <div class="kp-gene-slot">
-        <span class="compare-slot-chip" style="border-color:#d55e00"><span class="slot-dot" style="background:#d55e00"></span><span>Gene B: <i>${esc(labelOf(gB))}</i></span></span>
-        <label class="search">${icon('search')}<input class="input" id="kp-gene-b-input" type="search" placeholder="Gene B: symbol or alias…" value="${esc(qB_txt)}" aria-label="Select Gene B from 20,009 tested genes" autocomplete="off" spellcheck="false"></label>
-      </div>
-    </div>
-    ${qA_txt.trim() ? (mkHits(resA.hits, 'seta') || missLine(resA, qA_txt.trim(), 'Gene A', 'Gene B')) : ''}
-    ${qB_txt.trim() ? (mkHits(resB.hits, 'setb') || missLine(resB, qB_txt.trim(), 'Gene B', 'Gene A')) : ''}
-    <div class="compare-presets"><span class="note">Quick pairs:</span>${COMPARE_PAIR_PRESETS.map(([lbl, a, b]) => `<button type="button" class="btn btn-secondary btn-sm${gA === a && gB === b ? ' active' : ''}" data-kp-pair="${esc(a)}|${esc(b)}">${esc(lbl)}</button>`).join('')}</div>
+
+  const mutGene = showWxs ? ((d.mutations?.genes?.[gA]?.n >= 3) ? gA : (d.mutations?.genes?.[gB]?.n >= 3) ? gB : 'KRAS') : 'KRAS';
+  if (!showWxs && cm.geneStrat === 'kras_mut') { cm.geneStrat = 'stage'; cm.geneFilter = 'all'; }
+  const stratKey = ['stage', 'sex', 'age', 'grade', 'tissue', ...(showWxs ? ['kras_mut'] : [])].includes(cm.geneStrat) ? cm.geneStrat : 'stage';
+  const strataDef = cmpStrataDef(stratKey === 'tissue' ? 'stage' : stratKey, { includeWxs: showWxs, mutGene });
+  const filterVal = cm.geneFilter || 'all';
+
+  /* Check proteomics availability */
+  const qA = d.proteinCptac3 ? protCohortRows(d, gA) : null;
+  const qB = d.proteinCptac3 ? protCohortRows(d, gB) : null;
+  const protReady = !!(qA?.rows && qB?.rows);
+  const useProt = cm.geneModality === 'protein' && protReady && genes.length === 2;
+
+  /* Compact 1-row toolbar */
+  const extraChips = genes.slice(2).map((g, i) => `<span class="compare-slot-chip" style="border-color:${cmpSlotColor(i + 2)}"><span class="slot-dot" style="background:${cmpSlotColor(i + 2)}"></span><span><i>${esc(g)}</i></span><button type="button" class="slot-rm" data-cmp-rm="genes" data-cmp-id="${esc(g)}" aria-label="Remove ${esc(g)}">×</button></span>`).join('');
+  const toolbar = `<div class="cmp-toolbar" id="cmp-genes-toolbar">
+    <div class="cmp-slot-wrap"><span class="slot-dot" style="background:#0f766e"></span><label class="search" style="width:170px">${icon('search')}<input class="input" id="kp-gene-a-input" type="search" placeholder="Gene A: ${esc(gA)}" value="${esc(cm.geneQueryA || '')}" aria-label="Change Gene A (current: ${esc(gA)})" autocomplete="off" spellcheck="false"></label></div>
+    <button type="button" class="btn btn-secondary btn-sm" data-kp-swap title="Swap Gene A and Gene B">⇄</button>
+    <div class="cmp-slot-wrap"><span class="slot-dot" style="background:#d55e00"></span><label class="search" style="width:170px">${icon('search')}<input class="input" id="kp-gene-b-input" type="search" placeholder="Gene B: ${esc(gB)}" value="${esc(cm.geneQueryB || '')}" aria-label="Change Gene B (current: ${esc(gB)})" autocomplete="off" spellcheck="false"></label></div>
+    ${extraChips}
+    ${genes.length < COMPARE_MAX ? `<button type="button" class="btn btn-ghost btn-sm" data-cmp-gene-addtoggle title="Compare 3–4 genes together">+ Add gene (${num(genes.length)}/${COMPARE_MAX})</button>` : ''}
+    <span class="cmp-divider"></span>
+    <select class="select" id="cmp-gene-preset" data-cmp-gene-preset aria-label="Quick gene pairs">
+      <option value="">Quick pairs…</option>
+      ${COMPARE_PAIR_PRESETS.map(([lbl, a, b]) => `<option value="${esc(a)}|${esc(b)}"${gA === a && gB === b && genes.length === 2 ? ' selected' : ''}>${esc(lbl)}</option>`).join('')}
+    </select>
+    ${genes.length === 2 ? `<select class="select" id="cmp-gene-mod" data-cmp-gene-mod aria-label="Modality">
+      <option value="rna"${!useProt ? ' selected' : ''}>Bulk RNA (n = 36 pairs)</option>
+      <option value="protein"${useProt ? ' selected' : ''}${protReady ? '' : ' disabled'}>CPTAC-3 Protein (${protReady ? `n = ${num(Math.min(qA.rows.length, qB.rows.length))} pairs` : 'unavailable'})</option>
+    </select>` : ''}
+    <select class="select" id="cmp-gene-strat" data-cmp-gene-strat aria-label="Stratify and color by">
+      <option value="stage"${stratKey === 'stage' ? ' selected' : ''}>Stratify: Cancer stage</option>
+      <option value="sex"${stratKey === 'sex' ? ' selected' : ''}>Stratify: Sex</option>
+      <option value="age"${stratKey === 'age' ? ' selected' : ''}>Stratify: Age (&lt;60 / 60–69 / ≥70)</option>
+      <option value="grade"${stratKey === 'grade' ? ' selected' : ''}>Stratify: Tumor grade</option>
+      <option value="tissue"${stratKey === 'tissue' ? ' selected' : ''}>Color: Tissue (PDAC vs. Adjacent)</option>
+      ${showWxs ? `<option value="kras_mut"${stratKey === 'kras_mut' ? ' selected' : ''}>Stratify: ${esc(mutGene)} mutation</option>` : ''}
+    </select>
+    ${stratKey !== 'tissue' ? `<select class="select" id="cmp-gene-filter" data-cmp-gene-filter aria-label="Filter stratum">
+      <option value="all"${filterVal === 'all' ? ' selected' : ''}>Filter: All ${esc(strataDef.label.toLowerCase())}s</option>
+      ${strataDef.buckets.map(b => `<option value="${esc(b.key)}"${filterVal === b.key ? ' selected' : ''}>${esc(b.label)}</option>`).join('')}
+    </select>` : ''}
+    <select class="select" id="cmp-gene-tissue" data-cmp-gene-tissue aria-label="Tissue shown">
+      <option value="both"${cm.geneTissue === 'both' ? ' selected' : ''}>Tissue: Both paired</option>
+      <option value="PDAC"${cm.geneTissue === 'PDAC' ? ' selected' : ''}>Tissue: PDAC only</option>
+      <option value="Adjacent"${cm.geneTissue === 'Adjacent' ? ' selected' : ''}>Tissue: Adjacent only</option>
+    </select>
+    ${cm.geneAddOpen && genes.length < COMPARE_MAX ? `<div class="cmp-extra-row"><label class="search" style="width:240px">${icon('search')}<input class="input" id="cmp-gene-extra-input" type="search" placeholder="Search 3rd or 4th tested gene…" value="${esc(cm.geneQueryExtra || '')}" autocomplete="off" spellcheck="false"></label>${mkHits(resX.hits, 'addextra')}</div>` : ''}
+    ${(cm.geneQueryA || '').trim() ? `<div class="cmp-extra-row">${mkHits(resA.hits, 'seta') || '<span class="note" style="margin:0">No matching tested gene for Gene A.</span>'}</div>` : ''}
+    ${(cm.geneQueryB || '').trim() ? `<div class="cmp-extra-row">${mkHits(resB.hits, 'setb') || '<span class="note" style="margin:0">No matching tested gene for Gene B.</span>'}</div>` : ''}
   </div>`;
 
   const bgA = bulkOfGene(d, gA), bgB = bulkOfGene(d, gB);
   if (!bgA || !bgB) {
-    return `${pairPickerBar}<div class="empty is-loading" role="status">Loading per-patient RNA &amp; proteomics data for ${esc(labelOf(gA))} vs. ${esc(labelOf(gB))}…</div>`;
+    return `${toolbar}<div class="empty is-loading" role="status">Loading per-patient RNA &amp; proteomics data across all 36 CPTAC-3 patients…</div>`;
   }
+
   const allPts = cmpAllPatients(d), ptMap = new Map(allPts.map(p => [p.id, p]));
-  const mutGene = (d.mutations?.genes?.[gA]?.n >= 3) ? gA : (d.mutations?.genes?.[gB]?.n >= 3) ? gB : 'KRAS';
-  const mutByCase = new Map((d.mutations?.genes?.[mutGene]?.cases || []).map(([pid, aa]) => [pid, aa]));
+  const mutByCase = showWxs ? new Map((d.mutations?.genes?.[mutGene]?.cases || []).map(([pid, aa]) => [pid, aa])) : new Map();
+
+  /* Build paired RNA records for Gene A & Gene B */
   const mapA = new Map(bgA.samples.map((s, i) => [s, bgA.values[i]]));
   const mapB = new Map(bgB.samples.map((s, i) => [s, bgB.values[i]]));
   const rnaPairs = ratioPatients(d).map(e => {
@@ -4981,456 +5200,483 @@ function cmpRenderKrasPpia(d) {
     const st = cleanStage(e.stage || pRec?.stage || ''), sk = ratioStageKey(st);
     const mCall = mutByCase.get(e.p) || null;
     return {
-      p: e.p, stage: st, stageKey: sk, mutCall: mCall, mutStatus: mCall ? 'Mutated' : 'WT',
-      tA, aA, tB, aB, rA: tA - aA, rB: tB - aB,
+      p: e.p, stage: st, stageKey: sk, sex: pRec?.sex || '', grade: pRec?.grade || '', gradeGroup: pRec?.gradeGroup || 'none',
+      age: pRec?.age ?? null, ageBucket: pRec?.ageBucket || 'none', mutCall: mCall, mutStatus: mCall ? 'Mutated' : 'WT',
+      tX: tB, aX: aB, tY: tA, aY: aA, rA: tA - aA, rB: tB - aB,
       ratioT: tA - tB, ratioA: aA - aB, ratioShift: (tA - tB) - (aA - aB),
     };
   }).filter(Boolean);
 
-  /* CPTAC-3 Proteomics (n = 34 unlocked paired patients) */
-  const qA = d.proteinCptac3 ? protCohortRows(d, gA) : null;
-  const qB = d.proteinCptac3 ? protCohortRows(d, gB) : null;
-  const protAbsentNames = [qA?.absent ? gA : null, qB?.absent ? gB : null].filter(Boolean);
-  const protReady = !!(qA?.rows && qB?.rows);
+  /* Build paired Protein records when available */
   const protPairs = [];
   if (protReady) {
     const pbMap = new Map(qB.rows.map(r => [r.p, r]));
     for (const ra of qA.rows) {
       const rb = pbMap.get(ra.p); if (!rb) continue;
-      const st = cleanStage(ra.stage || rb.stage), sk = ratioStageKey(st);
-      const pRec = ptMap.get(ra.p), mCall = mutByCase.get(ra.p) || null;
+      const pRec = ptMap.get(ra.p), st = cleanStage(ra.stage || rb.stage || pRec?.stage || ''), sk = ratioStageKey(st);
+      const mCall = mutByCase.get(ra.p) || null;
       protPairs.push({
-        p: ra.p, stage: st, stageKey: sk, demo: !!ra.demo, mutCall: mCall, mutStatus: mCall ? 'Mutated' : (pRec ? 'WT' : 'Other'),
-        tA: ra.t, aA: ra.a, tB: rb.t, aB: rb.a, rA: ra.r, rB: rb.r,
+        p: ra.p, stage: st, stageKey: sk, sex: pRec?.sex || '', grade: pRec?.grade || '', gradeGroup: pRec?.gradeGroup || 'none',
+        age: pRec?.age ?? null, ageBucket: pRec?.ageBucket || 'none', mutCall: mCall, mutStatus: mCall ? 'Mutated' : (pRec ? 'WT' : 'Other'),
+        tX: rb.t, aX: rb.a, tY: ra.t, aY: ra.a, rA: ra.r, rB: rb.r,
         ratioT: ra.t - rb.t, ratioA: ra.a - rb.a, ratioShift: (ra.t - rb.t) - (ra.a - rb.a),
       });
     }
   }
-  const deA = lookupDe(d, gA), deB = lookupDe(d, gB);
-  const mutN = sym => d.mutations?.genes?.[sym]?.n ?? 0, mutTot = d.mutations?.patients?.length || rnaPairs.length;
 
-  /* Context summary banner */
-  const pairBanner = `<div class="compare-sig-bar" style="margin-bottom:14px">
-    <span><b>${esc(labelOf(gA))}</b>: RNA log2FC ${deA ? fixSigned(lookupNz(deA.lfc), 2) : '—'} (adj. p ${esc(lookupP(deA?.padj))}, n = ${num(rnaPairs.length)}) · WXS DNA ${num(mutN(gA))}/${num(mutTot)}${qA?.stats ? ` · Prot CPTAC-3 ${fixSigned(qA.stats[1], 2)} (adj. p ${esc(fmtP(qA.stats[3]))}, n = ${num(qA.stats[0])})` : qA?.absent ? ' · Prot: not in PDC000270' : ''}</span>
-    <span>|</span>
-    <span><b>${esc(labelOf(gB))}</b>: RNA log2FC ${deB ? fixSigned(lookupNz(deB.lfc), 2) : '—'} (adj. p ${esc(lookupP(deB?.padj))}, n = ${num(rnaPairs.length)}) · WXS DNA ${num(mutN(gB))}/${num(mutTot)}${qB?.stats ? ` · Prot CPTAC-3 ${fixSigned(qB.stats[1], 2)} (adj. p ${esc(fmtP(qB.stats[3]))}, n = ${num(qB.stats[0])})` : qB?.absent ? ' · Prot: not in PDC000270' : ''}</span>
-  </div>`;
-
-  /* ==================== PROTOTYPE 1: Stage-Filtered Scatter Plot ==================== */
-  const useProt = cm.kpModality === 'protein' && protReady && protPairs.length > 0;
-  const activePairs = useProt ? protPairs : rnaPairs;
-  const stageCounts = { all: activePairs.length, I: 0, II: 0, 'III-IV': 0 };
-  for (const r of activePairs) if (stageCounts[r.stageKey] !== undefined) stageCounts[r.stageKey]++;
-  const stageF = ['all', 'I', 'II', 'III-IV'].includes(cm.kpStage) ? cm.kpStage : 'all';
-  const filtPairs = stageF === 'all' ? activePairs : activePairs.filter(r => r.stageKey === stageF);
-  const tissueF = ['both', 'PDAC', 'Adjacent'].includes(cm.kpTissue) ? cm.kpTissue : 'both';
-  const colorBy = ['tissue', 'stage', 'kras_mut'].includes(cm.kpColorBy) ? cm.kpColorBy : 'tissue';
-  const stageColMap = Object.fromEntries([...STAGE_GROUPS.map(g => [g.key, g.color]), ['none', '#98a2b3']]);
-  const mutColMap = { Mutated: '#b42318', WT: '#0f766e', Other: '#98a2b3' };
-
-  const scPts = [];
-  for (const r of filtPairs) {
-    if (tissueF === 'both' || tissueF === 'PDAC') scPts.push({ ...r, tissue: 'PDAC', x: r.tB, y: r.tA, ratio: r.ratioT });
-    if (tissueF === 'both' || tissueF === 'Adjacent') scPts.push({ ...r, tissue: 'Adjacent', x: r.aB, y: r.aA, ratio: r.ratioA });
-  }
-  const spAll = cmpSpearman(scPts.map(p => p.x), scPts.map(p => p.y));
-  const peAll = cmpPearson(scPts.map(p => p.x), scPts.map(p => p.y));
-  const spPdac = cmpSpearman(filtPairs.map(r => r.tB), filtPairs.map(r => r.tA));
-  const spNat = cmpSpearman(filtPairs.map(r => r.aB), filtPairs.map(r => r.aA));
-  let scatterSvg = '<p class="note">No patients match this filter.</p>';
-  if (scPts.length) {
-    const xs = scPts.map(p => p.x), ys = scPts.map(p => p.y);
-    const xPad = Math.max(0.25, (Math.max(...xs) - Math.min(...xs)) * .12);
-    const yPad = Math.max(0.25, (Math.max(...ys) - Math.min(...ys)) * .12);
-    const x0 = Math.min(...xs) - xPad, x1 = Math.max(...xs) + xPad, y0 = Math.min(...ys) - yPad, y1 = Math.max(...ys) + yPad;
-    const L = 58, W = 500, T = 16, H = 290, B = 48;
-    const X = v => L + (v - x0) / ((x1 - x0) || 1) * W, Y = v => T + H - (v - y0) / ((y1 - y0) || 1) * H;
-    const xTicks = ticksFor(x0, x1, 6).map(v => `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${T + H}" y2="${T + H + 5}" stroke="#98a2b3"/><line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${T}" y2="${T + H}" stroke="#f1f4f8"/><text x="${X(v).toFixed(1)}" y="${T + H + 18}" text-anchor="middle">${sig(v)}</text>`).join('');
-    const yTicks = ticksFor(y0, y1, 5).map(v => `<line x1="${L - 5}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#f1f4f8"/><text x="${L - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
-    /* Dynamically computed constant log2(A/B) stoichiometry guide lines intersecting the visible plot box */
-    let kList = [0];
-    if (!useProt) {
-      const kLo = Math.ceil(y0 - x1), kHi = Math.floor(y1 - x0), span = Math.max(1, kHi - kLo);
-      const step = span <= 4 ? 1 : span <= 9 ? 2 : span <= 18 ? 4 : 8;
-      kList = [];
-      for (let k = Math.ceil(kLo / step) * step; k <= kHi; k += step) kList.push(k);
-      if (kList.length > 5) kList = kList.slice(0, 5);
-    }
-    const guides = kList.map(k => {
-      const gx0 = Math.max(x0, y0 - k), gx1 = Math.min(x1, y1 - k);
-      if (gx1 <= gx0) return '';
-      const lbl = k === 0 ? '1:1' : Math.abs(k) > 6 ? `2^${k}×` : k > 0 ? `${2 ** k}:1` : `1:${2 ** -k}`;
-      return `<line x1="${X(gx0).toFixed(1)}" y1="${Y(gx0 + k).toFixed(1)}" x2="${X(gx1).toFixed(1)}" y2="${Y(gx1 + k).toFixed(1)}" stroke="#cbd5e1" stroke-dasharray="4 3"/>`
-        + `<text x="${Math.min(L + W - 4, X(gx1) - 4).toFixed(1)}" y="${Math.max(T + 12, Y(gx1 + k) - 4).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748b">${esc(gA)}:${esc(gB)} ${lbl}</text>`;
-    }).join('');
-    /* OLS trend line */
-    const ols = cmpOls(xs, ys);
-    let trend = '';
-    if (ols) {
-      const ty0 = ols.b0 + ols.b1 * x0, ty1 = ols.b0 + ols.b1 * x1;
-      trend = `<line x1="${X(x0).toFixed(1)}" y1="${Y(Math.max(y0, Math.min(y1, ty0))).toFixed(1)}" x2="${X(x1).toFixed(1)}" y2="${Y(Math.max(y0, Math.min(y1, ty1))).toFixed(1)}" stroke="#0b1f33" stroke-width="1.6" stroke-dasharray="6 3" opacity=".65"><title>Linear trend on shown points (n = ${scPts.length})</title></line>`;
-    }
-    const pairSegs = tissueF === 'both' ? filtPairs.map(r => `<line x1="${X(r.aB).toFixed(1)}" y1="${Y(r.aA).toFixed(1)}" x2="${X(r.tB).toFixed(1)}" y2="${Y(r.tA).toFixed(1)}" stroke="#98a2b3" stroke-opacity=".5" stroke-width="1.1"><title>Patient ${esc(r.p)} (Stage ${esc(r.stage || '—')}): Adjacent → PDAC</title></line>`).join('') : '';
-    const dotCol = p => (colorBy === 'stage' ? (stageColMap[p.stageKey] || '#98a2b3') : colorBy === 'kras_mut' ? (mutColMap[p.mutStatus] || '#98a2b3') : (p.tissue === 'PDAC' ? GROUP_COLOR[0] : GROUP_COLOR[1]));
-    const dots = scPts.map(p => {
-      const col = dotCol(p), isAdj = p.tissue === 'Adjacent';
-      const tip = `${p.p} · ${p.tissue} · Stage ${p.stage || '—'}${p.mutCall ? ` · ${mutGene} ${p.mutCall}` : ` · ${mutGene} WT`} · ${gA}: ${fix(p.y, 2)}, ${gB}: ${fix(p.x, 2)} · log2(${gA}/${gB}) = ${fixSigned(p.ratio, 2)}`;
-      return isAdj && colorBy !== 'tissue'
-        ? `<rect x="${(X(p.x) - 3.6).toFixed(1)}" y="${(Y(p.y) - 3.6).toFixed(1)}" width="7.2" height="7.2" rx="1.2" fill="#fff" stroke="${col}" stroke-width="1.6"><title>${esc(tip)}</title></rect>`
-        : `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${isAdj ? 3.8 : 4.6}" fill="${isAdj ? '#fff' : col}" fill-opacity="${isAdj ? 1 : .86}" stroke="${isAdj ? col : '#fff'}" stroke-width="${isAdj ? 1.6 : .9}"><title>${esc(tip)}</title></circle>`;
-    }).join('');
-    const unitLbl = useProt ? 'log2 protein ratio to pooled ref' : 'log2(normalized RNA count + 1)';
-    scatterSvg = `<div class="compare-svg-wrap"><svg class="svgplot" id="kp-scatter-svg" viewBox="0 0 ${L + W + 16} ${T + H + B}" role="img" aria-label="Stage-filtered scatter plot of ${esc(gA)} versus ${esc(gB)}"><g font-size="11" fill="#667085">${xTicks}${yTicks}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/><text class="axis-title" x="${L + W / 2}" y="${T + H + 38}" text-anchor="middle" fill="#344054">${esc(labelOf(gB))} (${esc(unitLbl)})</text><text class="axis-title" transform="translate(14 ${T + H / 2}) rotate(-90)" text-anchor="middle" fill="#344054">${esc(labelOf(gA))} (${esc(unitLbl)})</text></g>${guides}${trend}${pairSegs}${dots}</svg></div>`;
-  }
-  const scLegend = colorBy === 'stage'
-    ? STAGE_GROUPS.map(g => `<span><span class="swatch" style="background:${g.color}"></span>${esc(g.label)} (n = ${num(stageCounts[g.key])})</span>`).join('') + '<span>● PDAC · □ Adjacent</span>'
-    : colorBy === 'kras_mut'
-      ? `<span><span class="swatch" style="background:#b42318"></span>${esc(mutGene)} mutated</span><span><span class="swatch" style="background:#0f766e"></span>${esc(mutGene)} WT</span><span>● PDAC · □ Adjacent</span>`
-      : `<span><span class="swatch" style="background:${GROUP_COLOR[0]}"></span>PDAC (n = ${num(filtPairs.length)})</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="#fff" stroke="${GROUP_COLOR[1]}" stroke-width="1.6"/></svg>Adjacent pancreas (n = ${num(filtPairs.length)})</span><span><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#98a2b3" stroke-width="1.4"/></svg>Same patient</span>`;
-  const rnaTumorSp = cmpSpearman(rnaPairs.map(r => r.tB), rnaPairs.map(r => r.tA));
-  const protTumorSp = protReady && protPairs.length >= 3 ? cmpSpearman(protPairs.map(r => r.tB), protPairs.map(r => r.tA)) : null;
-  const protLoading = !!(qA?.loading || qB?.loading || (d.proteinCptac3Url && !d.proteinCptac3 && !String(d.lazy.proteinCptac3 || '').startsWith('error')));
-  const protBtnLabel = protAbsentNames.length ? `Protein unavailable (${protAbsentNames.join(', ')})`
-    : protLoading ? 'Loading CPTAC-3 Protein…'
-      : protReady && !protPairs.length ? 'Protein unavailable (0 paired)'
-        : `CPTAC-3 Protein (n = ${num(protPairs.length || 34)} pairs)`;
-
-  const proto1 = `<div class="compare-block" style="margin-top:0;padding-top:0;border-top:0" id="kp-proto-1">
-    <div class="compare-block-head"><div><h3>Prototype 1 · Stage-filtered scatter plot (${esc(labelOf(gA))} vs. ${esc(labelOf(gB))})</h3><p>Explore co-expression across CPTAC-3 patients with live stage filtering, paired tissue vectors, and dynamically recomputed Spearman &amp; Pearson significance.</p></div>
-      <div class="segmented" role="group" aria-label="Scatter modality"><button type="button" class="${!useProt ? 'active' : ''}" data-kp-mod="rna">Bulk RNA (n = ${num(rnaPairs.length)} pairs)</button><button type="button" class="${useProt ? 'active' : ''}" data-kp-mod="protein"${protReady && protPairs.length ? '' : ' disabled'}>${esc(protBtnLabel)}</button></div></div>
-    <div class="controls" style="margin-bottom:10px">
-      <div class="toggle-chips" role="group" aria-label="Stage filter">
-        ${[['all', 'All stages'], ['I', 'Stage I'], ['II', 'Stage II'], ['III-IV', 'Stage III or IV']].map(([k, l]) => `<button type="button" class="${stageF === k ? 'active' : ''}" data-kp-stage="${k}">${esc(l)}<small>n = ${num(stageCounts[k])}</small></button>`).join('')}
-      </div>
-      <div class="segmented" role="group" aria-label="Tissue filter">
-        ${[['both', 'Both paired'], ['PDAC', 'PDAC only'], ['Adjacent', 'Adjacent only']].map(([k, l]) => `<button type="button" class="${tissueF === k ? 'active' : ''}" data-kp-tissue="${k}">${esc(l)}</button>`).join('')}
-      </div>
-      <label class="ratio-by">Color by <select class="select" id="kp-color-by" data-kp-color><option value="tissue"${colorBy === 'tissue' ? ' selected' : ''}>Tissue (PDAC vs. Adjacent)</option><option value="stage"${colorBy === 'stage' ? ' selected' : ''}>Cancer stage</option><option value="kras_mut"${colorBy === 'kras_mut' ? ' selected' : ''}>${esc(mutGene)} mutation status</option></select></label>
-    </div>
-    <div class="grid two">
-      <div>${scatterSvg}<div class="legend static">${scLegend}</div></div>
-      <div class="compare-col-card" style="border-top-color:#0f766e">
-        <div class="compare-col-title">Live correlation &amp; significance (active filter)</div>
-        <div class="compare-col-sub">${stageF === 'all' ? 'All stages' : `Stage ${stageF}`} · ${useProt ? 'Whole-tissue protein (PDC000270)' : 'Bulk RNA-seq (CPTAC-3)'} · ${tissueF === 'both' ? 'PDAC + Adjacent' : tissueF}</div>
-        <div class="compare-mini-grid">
-          <div class="compare-mini-stat"><small>Shown samples (patients)</small><b>n = ${num(scPts.length)}</b><span class="sub">${num(filtPairs.length)} patients</span></div>
-          <div class="compare-mini-stat"><small>Spearman ρ (shown)</small><b>${Number.isFinite(spAll.r) ? fix(spAll.r, 3) : '—'}</b><span class="sub">${spAll.p !== null ? `p = ${esc(fmtP(spAll.p))}` : 'too few to test'}</span></div>
-          <div class="compare-mini-stat"><small>Pearson r (shown)</small><b>${Number.isFinite(peAll.r) ? fix(peAll.r, 3) : '—'}</b><span class="sub">${peAll.p !== null ? `p = ${esc(fmtP(peAll.p))}` : 'too few to test'}</span></div>
-          <div class="compare-mini-stat"><small>Within PDAC only (n = ${num(spPdac.n)})</small><b>ρ = ${Number.isFinite(spPdac.r) ? fix(spPdac.r, 3) : '—'}</b><span class="sub">${spPdac.p !== null ? `p = ${esc(fmtP(spPdac.p))}` : 'too few to test'}</span></div>
-        </div>
-        <div class="compare-sig-bar"><span>Within Adjacent only (n = ${num(spNat.n)}):</span><b>ρ = ${Number.isFinite(spNat.r) ? fix(spNat.r, 3) : '—'}</b><span>${spNat.p !== null ? `p = ${esc(fmtP(spNat.p))}` : 'too few to test'}</span></div>
-        <p class="note" style="margin:2px 0 0">Diagonal dashed guides mark constant ${esc(gA)}:${esc(gB)} stoichiometry. Across all n = ${num(rnaPairs.length)} PDAC tumors, RNA Spearman ρ = ${Number.isFinite(rnaTumorSp.r) ? fix(rnaTumorSp.r, 2) : '—'} (${rnaTumorSp.p !== null ? `p = ${esc(fmtP(rnaTumorSp.p))}` : '—'})${protTumorSp ? `; in PDC000270 tumor proteomics (n = ${num(protTumorSp.n)}), ρ = ${Number.isFinite(protTumorSp.r) ? fix(protTumorSp.r, 2) : '—'} (p = ${esc(fmtP(protTumorSp.p))})` : protAbsentNames.length ? `; ${esc(protAbsentNames.join(' & '))} not measured in PDC000270 proteomics` : ''}.</p>
-      </div>
-    </div>
-  </div>`;
-
-  /* ==================== PROTOTYPE 2: Gene A / Gene B Ratio Across Patients, Stages & Cell Types ==================== */
-  const ratioBy = ['all', 'stage', 'kras_mut'].includes(cm.kpRatioBy) ? cm.kpRatioBy : 'all';
-  const buildRatioBoxes = (rows, kind) => {
-    const mk = (label, grp, sub, key) => {
-      const diffs = sub.map(x => protGrid(x.ratioT) - protGrid(x.ratioA));
-      const p = sub.length >= PROT_MIN ? gcSignedRankP(diffs) : null;
+  /* ---- 3–4 Genes Mode: Shared-axis Cohort Dot-and-Whisker + Clickable Pairwise Correlation Matrix ---- */
+  if (genes.length > 2) {
+    const geneBoxes = genes.map((sym, idx) => {
+      const rows = (rnaRatioRows(d, sym) || []).filter(r => {
+        if (stratKey === 'tissue' || filterVal === 'all') return true;
+        const pRec = ptMap.get(r.p);
+        const val = stratKey === 'stage' ? ratioStageKey(r.stage) : stratKey === 'sex' ? pRec?.sex : stratKey === 'age' ? pRec?.ageBucket : stratKey === 'grade' ? pRec?.gradeGroup : (mutByCase.get(r.p) ? 'Mutated' : 'WT');
+        return val === filterVal;
+      });
+      const de = lookupDe(d, sym);
       return {
-        kind, label, group: grp, key,
-        test: sub.length < PROT_MIN ? 'too few to test' : `Wilcoxon p ${fmtP(Number.isFinite(p) ? p : 1)}`,
-        unit: kind === 'rna' ? `log2(${gA}/${gB}) shift (PDAC − Adjacent)` : `protein log2(${gA}/${gB}) shift (PDAC − Adjacent)`,
-        rows: sub.map(x => ({ p: x.p, stage: x.stage, t: x.ratioT, a: x.ratioA, r: x.ratioShift })),
+        label: sym, color: cmpSlotColor(idx),
+        pText: de ? `adj. p ${lookupP(de.padj)}` : '',
+        pts: rows.map(r => ({ p: r.p, v: r.r, meta: `Stage ${cleanStage(r.stage) || '—'}` })),
       };
-    };
-    if (ratioBy === 'stage') {
-      return STAGE_GROUPS.map(g => mk(kind === 'rna' ? 'RNA shift' : 'Protein shift', g.label, rows.filter(x => x.stageKey === g.key), `${kind}-${g.key}`)).filter(b => b.rows.length);
-    }
-    if (ratioBy === 'kras_mut') {
-      return [['Mutated', `${mutGene} mutated`], ['WT', `${mutGene} WT`]].map(([k, l]) => mk(kind === 'rna' ? 'RNA shift' : 'Protein shift', l, rows.filter(x => x.mutStatus === k), `${kind}-${k}`)).filter(b => b.rows.length);
-    }
-    return [mk(kind === 'rna' ? `RNA Δ(${gA}/${gB})` : `Protein Δ(${gA}/${gB})`, 'All paired patients', rows, `${kind}-all`)];
-  };
-  const rnaShiftBoxes = buildRatioBoxes(rnaPairs, 'rna');
-  const protShiftBoxes = protReady && protPairs.length ? buildRatioBoxes(protPairs, 'protein') : [];
-  const rnaMedT = gcMedian(rnaPairs.map(x => x.ratioT)), rnaMedA = gcMedian(rnaPairs.map(x => x.ratioA)), rnaMedShift = gcMedian(rnaPairs.map(x => x.ratioShift));
-  const rnaShiftP = gcSignedRankP(rnaPairs.map(x => protGrid(x.ratioT) - protGrid(x.ratioA)));
-  const protMedShift = protReady && protPairs.length ? gcMedian(protPairs.map(x => x.ratioShift)) : NaN;
-  const protShiftP = protReady && protPairs.length >= PROT_MIN ? gcSignedRankP(protPairs.map(x => protGrid(x.ratioT) - protGrid(x.ratioA))) : null;
+    });
+    const vecs = genes.map(sym => {
+      const bg = bulkOfGene(d, sym); if (!bg) return null;
+      const m = new Map(bg.samples.map((s, i) => [s, bg.values[i]]));
+      return ratioPatients(d).map(e => m.get(e.t[0])).filter(Number.isFinite);
+    });
+    const matRows = genes.map((g1, i) => `<tr><th><i>${esc(g1)}</i></th>${genes.map((g2, j) => {
+      if (i === j) return '<td style="background:var(--c-surface-2);color:var(--c-text-3)">1.00</td>';
+      const sp = vecs[i] && vecs[j] && vecs[i].length === vecs[j].length ? cmpSpearman(vecs[i], vecs[j]) : { r: NaN, p: null };
+      const bgCol = Number.isFinite(sp.r) ? (sp.r >= 0 ? `rgba(15,118,110,${Math.min(0.32, Math.abs(sp.r) * 0.35).toFixed(2)})` : `rgba(180,35,24,${Math.min(0.32, Math.abs(sp.r) * 0.35).toFixed(2)})`) : 'transparent';
+      return `<td style="background:${bgCol}"><button type="button" class="corr-cell" data-kp-pair="${esc(g1)}|${esc(g2)}" title="Open direct scatter of ${esc(g1)} vs. ${esc(g2)} (PDAC Spearman ρ = ${Number.isFinite(sp.r) ? fix(sp.r, 3) : '—'}, p = ${sp.p !== null ? fmtP(sp.p) : '—'})">${Number.isFinite(sp.r) ? fix(sp.r, 2) : '—'}</button></td>`;
+    }).join('')}</tr>`).join('');
+    return `${toolbar}
+      <div class="grid halves">
+        <div class="compare-col-card" style="border-top-color:#0f766e">
+          <div class="compare-col-head"><div><div class="compare-col-title">Cohort PDAC / Adjacent log2 ratio across ${num(genes.length)} genes</div><div class="compare-col-sub">All paired patients (${stratKey !== 'tissue' && filterVal !== 'all' ? `${esc(strataDef.label)}: ${esc(filterVal)}` : `n = ${num(rnaPairs.length)}`}) on shared Y-axis · click any dot to inspect patient</div></div></div>
+          ${cmpStrataBoxSvg(geneBoxes, { yLabel: 'log2(PDAC / Adjacent) RNA', title: 'Multi-gene cohort ratio comparison', zeroLine: true, activeOutlier: cm.outlierPatient })}
+        </div>
+        <div class="compare-col-card" style="border-top-color:#7a5af8">
+          <div class="compare-col-head"><div><div class="compare-col-title">Pairwise PDAC co-expression matrix (Spearman ρ, n = ${num(rnaPairs.length)})</div><div class="compare-col-sub">Click any correlation cell to open the direct 2-gene scatter plot</div></div></div>
+          <div class="table-wrap"><table class="cmp-corr-matrix"><thead><tr><th></th>${genes.map(g => `<th><i>${esc(g)}</i></th>`).join('')}</tr></thead><tbody>${matRows}</tbody></table></div>
+        </div>
+      </div>${cmpOutlierCalloutHtml(d)}`;
+  }
 
-  /* Cell-type Gene A / Gene B ratio from tumor scRNA-seq (13 cell types) */
-  let ctRatioHtml = '';
+  /* ---- Direct 2-Gene Mode (Default): Direct Scatter + Stratified Dot-and-Whisker across all n = 36 ---- */
+  const activePairs = useProt ? protPairs : rnaPairs;
+  const filtPairs = (stratKey === 'tissue' || filterVal === 'all') ? activePairs : activePairs.filter(r => r[strataDef.field] === filterVal);
+  const unitLbl = useProt ? 'log2 protein ratio' : 'log2(norm RNA + 1)';
+  const scRes = cmpDirectScatterSvg(filtPairs, {
+    id: 'cmp-gene-scatter-svg',
+    xLabel: `${labelOf(gB)} (${unitLbl})`, yLabel: `${labelOf(gA)} (${unitLbl})`,
+    xName: gB, yName: gA, tissueF: cm.geneTissue || 'both', colorBy: stratKey,
+    strataDef, guidesMode: useProt ? 'identity' : 'stoich', activeOutlier: cm.outlierPatient,
+  });
+
+  const scLegend = stratKey === 'tissue'
+    ? `<span><span class="swatch" style="background:${GROUP_COLOR[0]}"></span>PDAC (n = ${num(filtPairs.length)})</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="#fff" stroke="${GROUP_COLOR[1]}" stroke-width="1.5"/></svg>Adjacent (n = ${num(filtPairs.length)})</span><span><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#98a2b3" stroke-width="1.4"/></svg>Same patient</span>`
+    : strataDef.buckets.map(b => `<span><span class="swatch" style="background:${b.color}"></span>${esc(b.label)} (n = ${num(activePairs.filter(r => r[strataDef.field] === b.key).length)})</span>`).join('') + '<span>● PDAC · □ Adjacent</span>';
+
+  const deA = lookupDe(d, gA), deB = lookupDe(d, gB);
+  const stratEff = stratKey === 'tissue' ? 'stage' : stratKey;
+  const stratBoxDef = cmpStrataDef(stratEff, { includeWxs: showWxs, mutGene });
+  const rnaShiftBoxes = stratBoxDef.buckets.map(b => {
+    const sub = rnaPairs.filter(r => r[stratBoxDef.field] === b.key);
+    const wp = sub.length >= PROT_MIN ? gcSignedRankP(sub.map(x => protGrid(x.ratioT) - protGrid(x.ratioA))) : null;
+    return {
+      label: b.label, color: b.color,
+      pText: wp !== null ? `paired p ${fmtP(wp)}` : 'too few',
+      pts: sub.map(x => ({ p: x.p, v: x.ratioShift, meta: `Stage ${x.stage || '—'}, ${x.sex || '—'}, ${x.age ?? '—'}` })),
+    };
+  }).filter(b => b.pts.length);
+  const rnaBetweenP = cmpBetweenGroupsP(rnaShiftBoxes.map(b => b.pts.map(x => x.v)));
+  const rnaMedShift = gcMedian(rnaPairs.map(x => x.ratioShift));
+  const rnaShiftP = gcSignedRankP(rnaPairs.map(x => protGrid(x.ratioT) - protGrid(x.ratioA)));
+  const rnaMinBucketN = Math.min(...rnaShiftBoxes.map(b => b.pts.length), 99);
+
+  /* Optional Protein stratified boxes alongside RNA */
+  let protStratCard = '';
+  if (protReady && protPairs.length >= 3) {
+    const pBoxes = stratBoxDef.buckets.map(b => {
+      const sub = protPairs.filter(r => r[stratBoxDef.field] === b.key);
+      const wp = sub.length >= PROT_MIN ? gcSignedRankP(sub.map(x => protGrid(x.ratioT) - protGrid(x.ratioA))) : null;
+      return {
+        label: b.label, color: b.color,
+        pText: wp !== null ? `paired p ${fmtP(wp)}` : '',
+        pts: sub.map(x => ({ p: x.p, v: x.ratioShift, meta: `Stage ${x.stage || '—'}` })),
+      };
+    }).filter(b => b.pts.length);
+    const pBetween = cmpBetweenGroupsP(pBoxes.map(b => b.pts.map(x => x.v)));
+    const pMed = gcMedian(protPairs.map(x => x.ratioShift));
+    const pAll = gcSignedRankP(protPairs.map(x => protGrid(x.ratioT) - protGrid(x.ratioA)));
+    protStratCard = `<div class="compare-col-card" style="border-top-color:#7a5af8">
+      <div class="compare-col-head"><div><div class="compare-col-title">CPTAC-3 Protein · Δ log2(${esc(gA)} / ${esc(gB)}) by ${esc(stratBoxDef.label.toLowerCase())}</div><div class="compare-col-sub">n = ${num(protPairs.length)} paired patients · overall paired p = ${esc(fmtP(pAll))}</div></div><span class="badge muted">${pBetween !== null ? `between-group p = ${esc(fmtP(pBetween))}` : 'descriptive'}</span></div>
+      ${pBoxes.length ? cmpStrataBoxSvg(pBoxes, { yLabel: `Protein Δ log2(${gA}/${gB})`, title: `Protein shift by ${stratBoxDef.label}`, cohortMedian: pMed, zeroLine: true, activeOutlier: cm.outlierPatient }) : '<p class="note">No stratified protein pairs available for this clinical attribute.</p>'}
+    </div>`;
+  } else {
+    /* Show individual Gene A vs Gene B log2(PDAC/NAT) stratified by the active clinical dimension */
+    const aBoxes = stratBoxDef.buckets.map(b => {
+      const sub = rnaPairs.filter(r => r[stratBoxDef.field] === b.key);
+      return { label: b.label, color: b.color, pts: sub.map(x => ({ p: x.p, v: x.rA, meta: `Stage ${x.stage || '—'}` })) };
+    }).filter(b => b.pts.length);
+    const aBetween = cmpBetweenGroupsP(aBoxes.map(b => b.pts.map(x => x.v)));
+    protStratCard = `<div class="compare-col-card" style="border-top-color:#d55e00">
+      <div class="compare-col-head"><div><div class="compare-col-title">${esc(gA)} log2(PDAC / Adjacent) by ${esc(stratBoxDef.label.toLowerCase())}</div><div class="compare-col-sub">Bulk RNA n = ${num(rnaPairs.length)} pairs · dashed line = cohort median (${fixSigned(gcMedian(rnaPairs.map(x => x.rA)), 2)})</div></div><span class="badge muted">${aBetween !== null ? `between-group p = ${esc(fmtP(aBetween))}` : 'descriptive'}</span></div>
+      ${cmpStrataBoxSvg(aBoxes, { yLabel: `${gA} log2(PDAC / NAT)`, title: `${gA} shift by ${stratBoxDef.label}`, cohortMedian: gcMedian(rnaPairs.map(x => x.rA)), zeroLine: true, activeOutlier: cm.outlierPatient })}
+    </div>`;
+  }
+
+  /* Collapsible scRNA cell-type context (keeps main viewport uncluttered) */
+  let scFold = '';
   const Tsc = d.geneTumor;
   if (Tsc && Tsc.index.has(gA) && Tsc.index.has(gB)) {
     const iA = Tsc.index.get(gA), iB = Tsc.index.get(gB);
     const ctRows = Tsc.types.map((t, k) => {
       const vA = Tsc.values[iA][k], vB = Tsc.values[iB][k], nC = Tsc.cells?.[k];
-      const rat = (Number.isFinite(vA) && Number.isFinite(vB) && vB > 0) ? vA / vB : NaN;
-      return { id: t, label: Tsc.typeLabels?.[k] || t, group: Tsc.typeGroups?.[k] || 'other', vA, vB, rat, nC };
+      return { id: t, label: Tsc.typeLabels?.[k] || t, group: Tsc.typeGroups?.[k] || 'other', vA, vB, rat: vB > 0 ? vA / vB : NaN, nC };
     }).filter(x => Number.isFinite(x.rat)).sort((a, b) => b.rat - a.rat);
-    const rMax = Math.max(0.2, ...ctRows.map(x => x.rat));
-    ctRatioHtml = ctRows.length ? `<div style="margin-top:12px"><div class="note" style="margin:0 0 6px"><b>${esc(gA)} / ${esc(gB)} expression ratio across ${num(ctRows.length)} pancreatic tumor single-cell types</b> (CP10K ratio from public PDAC single-cell atlas; cell counts shown as n)</div>
-      <div class="table-wrap"><table class="table compact"><thead><tr><th>Tumor single-cell type</th><th class="num">Cells (n)</th><th class="num">${esc(gA)} (CP10K)</th><th class="num">${esc(gB)} (CP10K)</th><th style="min-width:140px">${esc(gA)} / ${esc(gB)} ratio</th><th class="num">Ratio</th></tr></thead><tbody>
-      ${ctRows.map(r => `<tr class="${r.id === 'malignant' ? 'selected' : ''}"><td><b>${esc(r.label)}</b></td><td class="num">${num(r.nC)}</td><td class="num">${sig(r.vA)}</td><td class="num">${sig(r.vB)}</td><td><div style="height:8px;background:var(--line-2);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${(r.rat / rMax * 100).toFixed(1)}%;background:${r.group === 'malignant' ? '#b42318' : r.group === 'fibroblast' ? '#5f6b76' : '#0f766e'}"></i></div></td><td class="num"><b>${fix(r.rat, 3)}</b></td></tr>`).join('')}
-      </tbody></table></div></div>` : `<p class="note" style="margin-top:10px">No tumor single-cell type has nonzero ${esc(gB)} expression to form a finite ${esc(gA)} / ${esc(gB)} ratio.</p>`;
-  } else if (Tsc) {
-    const missSc = [!Tsc.index.has(gA) ? gA : null, !Tsc.index.has(gB) ? gB : null].filter(Boolean);
-    ctRatioHtml = `<p class="note" style="margin-top:10px">Tumor single-cell ratio unavailable: ${esc(missSc.join(' and '))} not measured in the public PDAC single-cell tumor atlas.</p>`;
+    if (ctRows.length) {
+      const rMax = Math.max(0.2, ...ctRows.map(x => x.rat));
+      scFold = `<details class="cmp-details-fold"><summary>Tumor single-cell ${esc(gA)} / ${esc(gB)} expression ratio (${num(ctRows.length)} cell types)</summary>
+        <div class="table-wrap"><table class="table compact"><thead><tr><th>Tumor single-cell type</th><th class="num">Cells (n)</th><th class="num">${esc(gA)} (CP10K)</th><th class="num">${esc(gB)} (CP10K)</th><th style="min-width:130px">${esc(gA)} / ${esc(gB)}</th><th class="num">Ratio</th></tr></thead><tbody>
+        ${ctRows.map(r => `<tr class="${r.id === 'malignant' ? 'selected' : ''}"><td><b>${esc(r.label)}</b></td><td class="num">${num(r.nC)}</td><td class="num">${sig(r.vA)}</td><td class="num">${sig(r.vB)}</td><td><div style="height:7px;background:var(--line-2);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${(r.rat / rMax * 100).toFixed(1)}%;background:${r.group === 'malignant' ? '#b42318' : r.group === 'fibroblast' ? '#5f6b76' : '#0f766e'}"></i></div></td><td class="num"><b>${fix(r.rat, 3)}</b></td></tr>`).join('')}
+        </tbody></table></div></details>`;
+    }
   }
-  const protProto2Body = protAbsentNames.length
-    ? `<p class="note">${esc(protAbsentNames.join(' and '))} ${protAbsentNames.length === 1 ? 'is' : 'are'} not measured in PDC000270 whole-tissue proteomics.</p>`
-    : protReady
-      ? (protShiftBoxes.length ? `${ratioBoxSvg(protShiftBoxes, c, { label: `Protein shift in ${gA}/${gB} ratio`, width: 420 })}<p class="note" style="margin:2px 0 0">Median paired protein shift: <b>${fixSigned(protMedShift, 3)}</b> (Wilcoxon signed-rank p = ${esc(protShiftP !== null ? fmtP(protShiftP) : '—')}, n = ${num(protPairs.length)} pairs).</p>` : '<p class="note">No paired patients have both proteins measured in this subset.</p>')
-      : '<p class="note is-loading">Loading CPTAC-3 proteomics…</p>';
 
-  const proto2 = `<div class="compare-block" id="kp-proto-2">
-    <div class="compare-block-head"><div><h3>Prototype 2 · ${esc(gA)} / ${esc(gB)} stoichiometry ratio across patients, stages &amp; cell types</h3><p>Within-patient shift in log2(${esc(gA)} ÷ ${esc(gB)}) between PDAC and matched adjacent pancreas (0 = conserved stoichiometry; positive = higher ${esc(gA)} relative to ${esc(gB)} in PDAC).</p></div>
-      <div class="segmented" role="group" aria-label="Ratio breakdown">${[['all', 'All patients'], ['stage', 'Cancer stage'], ['kras_mut', `${mutGene} mutation`]].map(([k, l]) => `<button type="button" class="${ratioBy === k ? 'active' : ''}" data-kp-ratioby="${k}">${esc(l)}</button>`).join('')}</div></div>
-    <div class="grid halves">
-      <div class="compare-col-card" style="border-top-color:#0e7490">
-        <div class="compare-col-head"><div><div class="compare-col-title">Bulk RNA · Δ log2(${esc(gA)} / ${esc(gB)})</div><div class="compare-col-sub">PDAC med ${fixSigned(rnaMedT, 2)} vs. Adjacent med ${fixSigned(rnaMedA, 2)} (n = ${num(rnaPairs.length)} pairs)</div></div><span class="badge muted">p = ${esc(fmtP(rnaShiftP))}</span></div>
-        ${ratioBoxSvg(rnaShiftBoxes, c, { label: `RNA shift in ${gA}/${gB} ratio`, width: 420 })}
-        <p class="note" style="margin:2px 0 0">Median paired RNA shift: <b>${fixSigned(rnaMedShift, 3)}</b> (Wilcoxon signed-rank p = ${esc(fmtP(rnaShiftP))}, n = ${num(rnaPairs.length)} pairs).</p>
+  return `${toolbar}
+    <div class="grid two" id="cmp-genes-direct">
+      <div class="compare-col-card" style="border-top-color:#0f766e">
+        <div class="compare-col-head"><div><div class="compare-col-title">Direct scatter: ${esc(labelOf(gA))} vs. ${esc(labelOf(gB))} (all ${num(filtPairs.length)} patients)</div><div class="compare-col-sub">${useProt ? 'CPTAC-3 whole-tissue proteomics (PDC000270)' : 'CPTAC-3 paired bulk RNA-seq'} · click any patient dot to inspect outliers in Samples</div></div><span class="badge accent">n = ${num(filtPairs.length)} pairs</span></div>
+        ${scRes.svg}
+        <div class="legend static">${scLegend}</div>
+        ${cmpOutlierCalloutHtml(d)}
       </div>
-      <div class="compare-col-card" style="border-top-color:#7a5af8">
-        <div class="compare-col-head"><div><div class="compare-col-title">CPTAC-3 Protein · Δ log2(${esc(gA)} / ${esc(gB)})</div><div class="compare-col-sub">PDC000270 unlocked paired proteome${protReady ? ` (n = ${num(protPairs.length)} pairs)` : ''}</div></div><span class="badge ${protShiftP !== null && protShiftP < 0.05 ? 'accent' : 'muted'}">p = ${esc(protShiftP !== null ? fmtP(protShiftP) : '—')}</span></div>
-        ${protProto2Body}
+      <div class="compare-col-card" style="border-top-color:#175cd3">
+        <div class="compare-col-head"><div><div class="compare-col-title">Cohort statistics &amp; gene summary</div><div class="compare-col-sub">${stratKey === 'tissue' ? 'PDAC vs. Adjacent' : `${esc(strataDef.label)}${filterVal !== 'all' ? `: ${esc(filterVal)}` : ' (all buckets)'}`} · ${useProt ? 'Protein' : 'Bulk RNA'}</div></div></div>
+        <div class="compare-mini-grid">
+          <div class="compare-mini-stat"><small>Spearman ρ (shown)</small><b>${Number.isFinite(scRes.spAll.r) ? fix(scRes.spAll.r, 3) : '—'}</b><span class="sub">${scRes.spAll.p !== null ? `p = ${esc(fmtP(scRes.spAll.p))}` : 'too few'} · n = ${num(scRes.spAll.n)}</span></div>
+          <div class="compare-mini-stat"><small>Pearson r (shown)</small><b>${Number.isFinite(scRes.peAll.r) ? fix(scRes.peAll.r, 3) : '—'}</b><span class="sub">${scRes.peAll.p !== null ? `p = ${esc(fmtP(scRes.peAll.p))}` : 'too few'}</span></div>
+          <div class="compare-mini-stat"><small>Within PDAC only</small><b>ρ = ${Number.isFinite(scRes.spPdac.r) ? fix(scRes.spPdac.r, 3) : '—'}</b><span class="sub">${scRes.spPdac.p !== null ? `p = ${esc(fmtP(scRes.spPdac.p))}` : 'too few'} · n = ${num(scRes.spPdac.n)}</span></div>
+          <div class="compare-mini-stat"><small>Within Adjacent only</small><b>ρ = ${Number.isFinite(scRes.spNat.r) ? fix(scRes.spNat.r, 3) : '—'}</b><span class="sub">${scRes.spNat.p !== null ? `p = ${esc(fmtP(scRes.spNat.p))}` : 'too few'} · n = ${num(scRes.spNat.n)}</span></div>
+        </div>
+        <div class="compare-sig-bar"><span><b>${esc(gA)}</b>: RNA log2FC ${deA ? fixSigned(lookupNz(deA.lfc), 2) : '—'} (adj. p ${esc(lookupP(deA?.padj))})${showWxs ? ` · WXS ${num(d.mutations?.genes?.[gA]?.n ?? 0)}/${num(rnaPairs.length)}` : ''}</span></div>
+        <div class="compare-sig-bar"><span><b>${esc(gB)}</b>: RNA log2FC ${deB ? fixSigned(lookupNz(deB.lfc), 2) : '—'} (adj. p ${esc(lookupP(deB?.padj))})${showWxs ? ` · WXS ${num(d.mutations?.genes?.[gB]?.n ?? 0)}/${num(rnaPairs.length)}` : ''}</span></div>
+        ${scRes.outliers.length ? `<p class="note" style="margin:4px 0 0"><b>Notable PDAC outliers labeled:</b> ${scRes.outliers.map(o => `<button type="button" class="link-btn" data-cmp-outlier-pick="${esc(o.p)}">${esc(o.p)}</button>`).join(', ')} (click any patient to inspect in Samples).</p>` : ''}
       </div>
     </div>
-    ${ctRatioHtml}
-  </div>`;
-
-  /* ==================== PROTOTYPE 3: Side-by-Side Grouped View Capped at 3–4 Categories ==================== */
-  const gDim = ['stage', 'tumor_sc', 'ref_types', 'patients'].includes(cm.kpGroupDim) ? cm.kpGroupDim : 'stage';
-  let catPool = [];
-  if (gDim === 'stage') {
-    catPool = STAGE_GROUPS.map(g => ({ id: g.key, label: g.label, sub: `n = ${num(rnaPairs.filter(x => x.stageKey === g.key).length)}`, color: g.color }));
-  } else if (gDim === 'tumor_sc' && Tsc) {
-    catPool = Tsc.types.map((t, k) => ({ id: t, label: Tsc.typeLabels?.[k] || t, sub: `n = ${num(Tsc.cells?.[k])}`, color: Tsc.typeGroups?.[k] === 'malignant' ? '#b42318' : Tsc.typeGroups?.[k] === 'fibroblast' ? '#5f6b76' : '#0f766e' }));
-  } else if (gDim === 'ref_types') {
-    catPool = d.cellTypes.map(t => ({ id: t.name, label: t.label, sub: '9-type ref', color: t.color }));
-  } else if (gDim === 'patients') {
-    catPool = rnaPairs.map(r => ({ id: r.p, label: r.p, sub: `Stage ${r.stage || '—'}`, color: '#0f766e' }));
-  }
-  const validIds = new Set(catPool.map(x => x.id));
-  let chosenCats = (cm.kpGroupCats || []).filter(id => validIds.has(id)).slice(0, COMPARE_MAX);
-  if (!chosenCats.length) {
-    if (gDim === 'stage') chosenCats = ['I', 'II', 'III-IV'].filter(id => validIds.has(id));
-    else if (gDim === 'tumor_sc') chosenCats = ['malignant', 'CAF', 'ductal (non-malignant)', 'myeloid'].filter(id => validIds.has(id));
-    else if (gDim === 'ref_types') chosenCats = ['ductal', 'stellate', 'acinar', 'immune'].filter(id => validIds.has(id));
-    else chosenCats = (cm.patients.length ? cm.patients : rnaPairs.slice(0, 4).map(x => x.p)).filter(id => validIds.has(id)).slice(0, COMPARE_MAX);
-    cm.kpGroupCats = chosenCats.slice();
-  }
-  const catPickerChips = gDim === 'stage' ? '' : `<div class="controls" style="margin-bottom:10px"><span class="note" style="margin:0">Categories (${num(chosenCats.length)} / ${COMPARE_MAX} max):</span><div class="toggle-chips">${catPool.slice(0, gDim === 'patients' ? 12 : 16).map(cat => {
-    const on = chosenCats.includes(cat.id), dis = !on && chosenCats.length >= COMPARE_MAX;
-    return `<button type="button" class="${on ? 'active' : ''}" data-kp-cat="${esc(cat.id)}"${dis ? ' disabled' : ''}>${esc(cat.label)}<small>${esc(cat.sub)}</small></button>`;
-  }).join('')}</div></div>`;
-
-  let proto3Cards = '';
-  if (gDim === 'stage') {
-    const allStageV = rnaPairs.flatMap(r => [r.tA, r.aA, r.tB, r.aB]);
-    const y0 = Math.max(0, Math.min(...allStageV) - 0.6), y1 = Math.max(...allStageV) + 0.6;
-    proto3Cards = chosenCats.map(sk => {
-      const grp = STAGE_GROUPS.find(g => g.key === sk), sub = rnaPairs.filter(r => r.stageKey === sk);
-      const pA = sub.length >= PROT_MIN ? gcSignedRankP(sub.map(x => protGrid(x.tA) - protGrid(x.aA))) : null;
-      const pB = sub.length >= PROT_MIN ? gcSignedRankP(sub.map(x => protGrid(x.tB) - protGrid(x.aB))) : null;
-      const medRat = gcMedian(sub.map(x => x.ratioT));
-      const L = 40, W = 220, T = 10, H = 175, B = 38, Y = v => T + H - (v - y0) / ((y1 - y0) || 1) * H;
-      const cols = [
-        { x: L + 34, vals: sub.map(r => r.tA), col: '#0f766e', lbl: `${gA} T` },
-        { x: L + 78, vals: sub.map(r => r.aA), col: '#0f766e', open: true, lbl: `${gA} N` },
-        { x: L + 142, vals: sub.map(r => r.tB), col: '#d55e00', lbl: `${gB} T` },
-        { x: L + 186, vals: sub.map(r => r.aB), col: '#d55e00', open: true, lbl: `${gB} N` },
-      ];
-      const axis = ticksFor(y0, y1, 4).map(v => `<line x1="${L - 4}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
-      const pairsA = sub.map((r, i) => { const j = ((((i + 1) * 7919) % 41) / 41 - .5) * 10; return `<line x1="${(cols[0].x + j).toFixed(1)}" y1="${Y(r.tA).toFixed(1)}" x2="${(cols[1].x + j).toFixed(1)}" y2="${Y(r.aA).toFixed(1)}" stroke="#98a2b3" stroke-opacity=".5"/>`; }).join('');
-      const pairsB = sub.map((r, i) => { const j = ((((i + 1) * 7919) % 41) / 41 - .5) * 10; return `<line x1="${(cols[2].x + j).toFixed(1)}" y1="${Y(r.tB).toFixed(1)}" x2="${(cols[3].x + j).toFixed(1)}" y2="${Y(r.aB).toFixed(1)}" stroke="#98a2b3" stroke-opacity=".5"/>`; }).join('');
-      const dots = cols.map(cl => cl.vals.map((v, i) => { const j = ((((i + 1) * 7919) % 41) / 41 - .5) * 10; return `<circle cx="${(cl.x + j).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.2" fill="${cl.open ? '#fff' : cl.col}" stroke="${cl.col}" stroke-width="1.3"><title>${esc(sub[i].p)} · ${esc(cl.lbl)}: ${fix(v, 2)}</title></circle>`; }).join('')).join('');
-      const meds = cols.map(cl => { const m = gcMedian(cl.vals); return Number.isFinite(m) ? `<line x1="${cl.x - 14}" x2="${cl.x + 14}" y1="${Y(m).toFixed(1)}" y2="${Y(m).toFixed(1)}" stroke="#0b1f33" stroke-width="2"/>` : ''; }).join('');
-      const xl = cols.map(cl => `<text x="${cl.x}" y="${T + H + 15}" text-anchor="middle" fill="#344054">${esc(cl.lbl)}</text>`).join('') + `<text x="${L + W / 2}" y="${T + H + 30}" text-anchor="middle">n = ${num(sub.length)} paired patients</text>`;
-      return `<div class="compare-col-card" style="border-top-color:${grp?.color || '#0f766e'}" data-kp-card="${esc(sk)}">
-        <div class="compare-col-head"><div><div class="compare-col-title">${esc(grp?.label || sk)}</div><div class="compare-col-sub">n = ${num(sub.length)} patients (${num(sub.length * 2)} samples)</div></div><span class="badge muted">med ${Number.isFinite(medRat) ? fixSigned(medRat, 2) : '—'}</span></div>
-        <svg class="svgplot" viewBox="0 0 ${L + W + 8} ${T + H + B}" role="img" aria-label="${esc(grp?.label || sk)} ${esc(gA)} vs ${esc(gB)}"><g font-size="10" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/>${xl}</g>${pairsA}${pairsB}${dots}${meds}</svg>
-        <div class="compare-sig-bar"><span><b>${esc(gA)}</b>: ${pA !== null ? `p ${esc(fmtP(pA))}` : 'too few'}</span><span>·</span><span><b>${esc(gB)}</b>: ${pB !== null ? `p ${esc(fmtP(pB))}` : 'too few'}</span></div>
-      </div>`;
-    }).join('');
-  } else if (gDim === 'tumor_sc') {
-    if (!Tsc || !Tsc.index.has(gA) || !Tsc.index.has(gB)) {
-      proto3Cards = `<div class="empty">${!Tsc ? 'Loading tumor single-cell atlas…' : `${esc([!Tsc.index.has(gA) ? gA : null, !Tsc.index.has(gB) ? gB : null].filter(Boolean).join(' / '))} not measured in the public PDAC single-cell tumor atlas.`}</div>`;
-    } else {
-      const iA = Tsc.index.get(gA), iB = Tsc.index.get(gB);
-      const items = chosenCats.map(id => { const k = Tsc.types.indexOf(id); return { id, label: Tsc.typeLabels?.[k] || id, vA: Tsc.values[iA][k], vB: Tsc.values[iB][k], nC: Tsc.cells?.[k] }; });
-      const ymax = Math.max(1, ...items.flatMap(x => [x.vA, x.vB])) * 1.15;
-      proto3Cards = items.map((x, idx) => {
-        const L = 40, W = 180, T = 10, H = 165, B = 32, Y = v => T + H - (Math.max(0, v) / ymax) * H;
-        const axis = ticksFor(0, ymax, 4).map(v => `<line x1="${L - 4}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
-        const rat = x.vB > 0 ? x.vA / x.vB : NaN;
-        return `<div class="compare-col-card" style="border-top-color:${cmpSlotColor(idx)}" data-kp-card="${esc(x.id)}">
-          <div class="compare-col-head"><div><div class="compare-col-title">${esc(x.label)}</div><div class="compare-col-sub">n = ${num(x.nC)} tumor scRNA cells</div></div><span class="badge accent">${esc(gA)}/${esc(gB)} ${Number.isFinite(rat) ? fix(rat, 3) : '—'}</span></div>
-          <svg class="svgplot" viewBox="0 0 ${L + W + 8} ${T + H + B}"><g font-size="10.5" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/></g>
-            <rect x="${L + 26}" y="${Y(x.vA).toFixed(1)}" width="44" height="${Math.max(1, T + H - Y(x.vA)).toFixed(1)}" rx="3" fill="#0f766e"><title>${esc(gA)}: ${sig(x.vA)} CP10K</title></rect>
-            <rect x="${L + 104}" y="${Y(x.vB).toFixed(1)}" width="44" height="${Math.max(1, T + H - Y(x.vB)).toFixed(1)}" rx="3" fill="#d55e00"><title>${esc(gB)}: ${sig(x.vB)} CP10K</title></rect>
-            <g font-size="10.5" fill="#0b1f33" font-weight="600"><text x="${L + 48}" y="${Math.max(T + 10, Y(x.vA) - 4).toFixed(1)}" text-anchor="middle">${sig(x.vA)}</text><text x="${L + 126}" y="${Math.max(T + 10, Y(x.vB) - 4).toFixed(1)}" text-anchor="middle">${sig(x.vB)}</text><text x="${L + 48}" y="${T + H + 16}" text-anchor="middle">${esc(gA)}</text><text x="${L + 126}" y="${T + H + 16}" text-anchor="middle">${esc(gB)}</text></g></svg>
-          <div class="compare-sig-bar"><span>Bulk adj. p:</span><b>${esc(gA)} ${esc(lookupP(deA?.padj))}</b><span>·</span><b>${esc(gB)} ${esc(lookupP(deB?.padj))}</b></div>
-        </div>`;
-      }).join('');
-    }
-  } else if (gDim === 'ref_types') {
-    const tvA = typeValues(d, gA), tvB = typeValues(d, gB);
-    if (!tvA && !tvB) {
-      proto3Cards = `<div class="empty">Neither ${esc(gA)} nor ${esc(gB)} is shared with the 9-type healthy pancreas reference.</div>`;
-    } else {
-      const compBy = new Map((c?.composition?.table || []).map(r => [r.cell_type, r]));
-      const items = chosenCats.map(t => { const k = d.cellTypes.findIndex(x => x.name === t); return { id: t, label: typeLabel(t), color: typeColor(t), vA: tvA ? tvA[k] : null, vB: tvB ? tvB[k] : null, comp: compBy.get(t) }; });
-      const valsFin = items.flatMap(x => [x.vA, x.vB]).filter(Number.isFinite);
-      const ymax = Math.max(0.5, ...(valsFin.length ? valsFin : [0])) * 1.18;
-      proto3Cards = items.map(x => {
-        const L = 40, W = 180, T = 10, H = 165, B = 32, Y = v => T + H - (Math.max(0, v) / ymax) * H;
-        const axis = ticksFor(0, ymax, 4).map(v => `<line x1="${L - 4}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
-        const hasA = Number.isFinite(x.vA), hasB = Number.isFinite(x.vB);
-        const ratStr = hasA && hasB && x.vB > 0 ? fix(x.vA / x.vB, 3) : '—';
-        return `<div class="compare-col-card" style="border-top-color:${x.color}" data-kp-card="${esc(x.id)}">
-          <div class="compare-col-head"><div><div class="compare-col-title">${esc(x.label)}</div><div class="compare-col-sub">9-type ref · n = ${num(x.comp?.n_pairs || 36)} pairs</div></div><span class="badge muted">ratio ${ratStr}</span></div>
-          <svg class="svgplot" viewBox="0 0 ${L + W + 8} ${T + H + B}"><g font-size="10.5" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/></g>
-            ${hasA ? `<rect x="${L + 26}" y="${Y(x.vA).toFixed(1)}" width="44" height="${Math.max(1, T + H - Y(x.vA)).toFixed(1)}" rx="3" fill="#0f766e"/>` : ''}
-            ${hasB ? `<rect x="${L + 104}" y="${Y(x.vB).toFixed(1)}" width="44" height="${Math.max(1, T + H - Y(x.vB)).toFixed(1)}" rx="3" fill="#d55e00"/>` : ''}
-            <g font-size="10.5" fill="#0b1f33" font-weight="600"><text x="${L + 48}" y="${hasA ? Math.max(T + 10, Y(x.vA) - 4).toFixed(1) : (T + H - 6).toFixed(1)}" text-anchor="middle">${hasA ? sig(x.vA) : '—'}</text><text x="${L + 126}" y="${hasB ? Math.max(T + 10, Y(x.vB) - 4).toFixed(1) : (T + H - 6).toFixed(1)}" text-anchor="middle">${hasB ? sig(x.vB) : '—'}</text><text x="${L + 48}" y="${T + H + 16}" text-anchor="middle">${esc(gA)}</text><text x="${L + 126}" y="${T + H + 16}" text-anchor="middle">${esc(gB)}</text></g></svg>
-          <div class="compare-sig-bar"><span>Comp. adj. p:</span><b>${x.comp ? esc(fmtCompP(x.comp.padj, c.composition)) : '—'}</b><span>· ${!hasA ? `${esc(gA)} not in 9-type ref` : !hasB ? `${esc(gB)} not in 9-type ref` : 'log1p(CP10K)'}</span></div>
-        </div>`;
-      }).join('');
-    }
-  } else if (gDim === 'patients') {
-    const items = chosenCats.map(pid => rnaPairs.find(r => r.p === pid)).filter(Boolean);
-    if (!items.length) {
-      proto3Cards = '<div class="empty">Select 1 to 4 CPTAC-3 patients above.</div>';
-    } else {
-      const allV = items.flatMap(r => [r.tA, r.aA, r.tB, r.aB]);
-      const y0 = Math.max(0, Math.min(...allV) - 0.6), y1 = Math.max(...allV) + 0.6;
-      proto3Cards = items.map((r, idx) => {
-        const L = 40, W = 200, T = 10, H = 165, B = 32, Y = v => T + H - (v - y0) / ((y1 - y0) || 1) * H;
-        const axis = ticksFor(y0, y1, 4).map(v => `<line x1="${L - 4}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
-        const bars = [[L + 14, r.tA, '#0f766e', `${gA} T`], [L + 56, r.aA, '#5eead4', `${gA} N`], [L + 112, r.tB, '#d55e00', `${gB} T`], [L + 154, r.aB, '#f9dbaf', `${gB} N`]];
-        return `<div class="compare-col-card" style="border-top-color:${cmpSlotColor(idx)}" data-kp-card="${esc(r.p)}">
-          <div class="compare-col-head"><div><div class="compare-col-title">${esc(r.p)}</div><div class="compare-col-sub">Stage ${esc(r.stage || '—')} · ${r.mutCall ? `${esc(mutGene)} ${esc(r.mutCall)}` : `${esc(mutGene)} WT`} · n = 2</div></div><span class="badge muted">Δ ${fixSigned(r.ratioShift, 2)}</span></div>
-          <svg class="svgplot" viewBox="0 0 ${L + W + 8} ${T + H + B}"><g font-size="10" fill="#667085">${axis}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/></g>
-            ${bars.map(([bx, v, col, lb]) => `<rect x="${bx}" y="${Y(v).toFixed(1)}" width="34" height="${Math.max(1, T + H - Y(v)).toFixed(1)}" rx="3" fill="${col}" stroke="#344054" stroke-width=".4"><title>${esc(r.p)} · ${esc(lb)}: ${fix(v, 2)}</title></rect><text x="${bx + 17}" y="${T + H + 15}" text-anchor="middle" font-size="9.5" fill="#344054">${esc(lb)}</text>`).join('')}</svg>
-          <div class="compare-sig-bar"><span>Cohort adj. p (n=${num(rnaPairs.length)}):</span><b>${esc(gA)} ${esc(lookupP(deA?.padj))}</b><span>·</span><b>${esc(gB)} ${esc(lookupP(deB?.padj))}</b></div>
-        </div>`;
-      }).join('');
-    }
-  }
-
-  const proto3 = `<div class="compare-block" id="kp-proto-3">
-    <div class="compare-block-head"><div><h3>Prototype 3 · Side-by-side grouped view (capped at 3–4 categories)</h3><p>Compare ${esc(labelOf(gA))} (teal) and ${esc(labelOf(gB))} (vermilion) across up to ${COMPARE_MAX} categories on a shared Y-axis with sample/cell counts (n) and significance values.</p></div>
-      <div class="segmented" role="group" aria-label="Grouped view category dimension">${[['stage', 'Cancer stages (3)'], ['tumor_sc', 'Tumor scRNA types (≤4)'], ['ref_types', '9-type ref (≤4)'], ['patients', 'CPTAC-3 patients (≤4)']].map(([k, l]) => `<button type="button" class="${gDim === k ? 'active' : ''}" data-kp-gdim="${k}">${esc(l)}</button>`).join('')}</div></div>
-    ${catPickerChips}
-    <div class="compare-grid cols-${Math.max(1, Math.min(4, chosenCats.length))}">${proto3Cards}</div>
-  </div>`;
-
-  return `${pairPickerBar}${pairBanner}${proto1}${proto2}${proto3}`;
+    <div class="compare-block" id="cmp-gene-strata-block">
+      <div class="grid halves">
+        <div class="compare-col-card" style="border-top-color:#0e7490">
+          <div class="compare-col-head"><div><div class="compare-col-title">Bulk RNA · Δ log2(${esc(gA)} / ${esc(gB)}) by ${esc(stratBoxDef.label.toLowerCase())}</div><div class="compare-col-sub">All n = ${num(rnaPairs.length)} paired patients · dashed line = cohort median (${fixSigned(rnaMedShift, 2)}) · overall paired p = ${esc(fmtP(rnaShiftP))}</div></div><span class="badge muted">${rnaBetweenP !== null ? `${rnaShiftBoxes.length === 2 ? 'Mann–Whitney' : 'Kruskal–Wallis'} p = ${esc(fmtP(rnaBetweenP))}` : 'descriptive'}</span></div>
+          ${cmpStrataBoxSvg(rnaShiftBoxes, { yLabel: `RNA Δ log2(${gA}/${gB})`, title: `RNA stoichiometry shift by ${stratBoxDef.label}`, cohortMedian: rnaMedShift, zeroLine: true, activeOutlier: cm.outlierPatient })}
+          ${rnaMinBucketN < STAGE_MIN_N ? `<p class="note" style="margin:2px 0 0">Note: one or more ${esc(stratBoxDef.label.toLowerCase())} buckets has n &lt; ${STAGE_MIN_N}; treat between-group p as exploratory.</p>` : ''}
+        </div>
+        ${protStratCard}
+      </div>
+    </div>
+    ${scFold}`;
 }
 
-/* ---------- Main Comparison Studio Wrapper ---------- */
+/* ---------- COMPARE TAB 2: Cohort-Powered Direct Cell-Type Composition Comparison (all n = 36) ---------- */
+function cmpRenderCellTypesCohort(d) {
+  const cm = state.compare, c = d.comparison, showWxs = wxsEnabled(d);
+  const atlas = cm.ctAtlas === 'ref' ? 'ref' : 'unified';
+  const isCons = state.deconvMethod === 'consensus';
+  const fk = isCons ? 'fractionsConsensus' : 'fractionsUnified';
+  const uTypes = cmpUnifiedTypes(d);
+  const rTypes = (d.cellTypes || []).map(t => ({ id: t.name, label: typeLabel(t.name), color: typeColor(t.name) }));
+  const pool = atlas === 'ref' ? rTypes : uTypes;
+  if (!pool.length) return '<div class="empty">Cell-type composition data is not available for this dataset.</div>';
+
+  const list = atlas === 'ref' ? cm.ctRefTypes : cm.ctTypes;
+  if (list.length < 2) {
+    list.length = 0;
+    list.push(...pool.slice(0, Math.min(2, pool.length)).map(x => x.id));
+  }
+  const byId = new Map(pool.map(x => [x.id, x]));
+  const sel = list.filter(id => byId.has(id)).slice(0, COMPARE_MAX);
+  const tA = byId.get(sel[0]) || pool[0], tB = byId.get(sel[1]) || pool[1] || pool[0];
+
+  if (!showWxs && cm.ctStrat === 'kras_mut') { cm.ctStrat = 'stage'; cm.ctFilter = 'all'; }
+  const stratKey = ['stage', 'sex', 'age', 'grade', 'tissue', ...(showWxs ? ['kras_mut'] : [])].includes(cm.ctStrat) ? cm.ctStrat : 'stage';
+  const strataDef = cmpStrataDef(stratKey === 'tissue' ? 'stage' : stratKey, { includeWxs: showWxs, mutGene: 'KRAS' });
+  const filterVal = cm.ctFilter || 'all';
+  const atlasKey = atlas === 'ref' ? 'ref' : (isCons ? 'unified_consensus' : 'unified_epic');
+
+  const extraChips = sel.slice(2).map((id, i) => `<span class="compare-slot-chip" style="border-color:${cmpSlotColor(i + 2)}"><span class="slot-dot" style="background:${cmpSlotColor(i + 2)}"></span><span>${esc(byId.get(id)?.label || id)}</span><button type="button" class="slot-rm" data-cmp-rm="${atlas === 'ref' ? 'refTypes' : 'unifiedTypes'}" data-cmp-id="${esc(id)}" aria-label="Remove">×</button></span>`).join('');
+  const addable = pool.filter(x => !sel.includes(x.id));
+
+  const toolbar = `<div class="cmp-toolbar" id="cmp-ct-toolbar">
+    <select class="select" id="cmp-ct-atlas" data-cmp-ct-atlas aria-label="Cell-type atlas">
+      <option value="unified_epic"${atlasKey === 'unified_epic' ? ' selected' : ''}>12-type Unified (EPIC)</option>
+      <option value="unified_consensus"${atlasKey === 'unified_consensus' ? ' selected' : ''}>12-type Unified (Top-3 Consensus)</option>
+      <option value="ref"${atlasKey === 'ref' ? ' selected' : ''}>9-type Healthy Reference</option>
+    </select>
+    <div class="cmp-slot-wrap"><span class="slot-dot" style="background:#0f766e"></span><select class="select" id="cmp-ct-a" data-cmp-ct-slot="0" aria-label="Cell type A">${pool.map(x => `<option value="${esc(x.id)}"${x.id === tA.id ? ' selected' : ''}>Y: ${esc(x.label)}</option>`).join('')}</select></div>
+    <button type="button" class="btn btn-secondary btn-sm" data-cmp-ct-swap title="Swap Cell Type A and B">⇄</button>
+    <div class="cmp-slot-wrap"><span class="slot-dot" style="background:#d55e00"></span><select class="select" id="cmp-ct-b" data-cmp-ct-slot="1" aria-label="Cell type B">${pool.map(x => `<option value="${esc(x.id)}"${x.id === tB.id ? ' selected' : ''}>X: ${esc(x.label)}</option>`).join('')}</select></div>
+    ${extraChips}
+    ${sel.length < COMPARE_MAX && addable.length ? `<select class="select" id="cmp-ct-add" data-cmp-addselect="${atlas === 'ref' ? 'refTypes' : 'unifiedTypes'}" aria-label="Add 3rd or 4th cell type"><option value="">+ Add type (${num(sel.length)}/${COMPARE_MAX})…</option>${addable.map(x => `<option value="${esc(x.id)}">${esc(x.label)}</option>`).join('')}</select>` : ''}
+    <span class="cmp-divider"></span>
+    <select class="select" id="cmp-ct-strat" data-cmp-ct-strat aria-label="Stratify and color by">
+      <option value="stage"${stratKey === 'stage' ? ' selected' : ''}>Stratify: Cancer stage</option>
+      <option value="sex"${stratKey === 'sex' ? ' selected' : ''}>Stratify: Sex</option>
+      <option value="age"${stratKey === 'age' ? ' selected' : ''}>Stratify: Age (&lt;60 / 60–69 / ≥70)</option>
+      <option value="grade"${stratKey === 'grade' ? ' selected' : ''}>Stratify: Tumor grade</option>
+      <option value="tissue"${stratKey === 'tissue' ? ' selected' : ''}>Color: Tissue (PDAC vs. Adjacent)</option>
+      ${showWxs ? `<option value="kras_mut"${stratKey === 'kras_mut' ? ' selected' : ''}>Stratify: KRAS mutation</option>` : ''}
+    </select>
+    ${stratKey !== 'tissue' ? `<select class="select" id="cmp-ct-filter" data-cmp-ct-filter aria-label="Filter stratum">
+      <option value="all"${filterVal === 'all' ? ' selected' : ''}>Filter: All ${esc(strataDef.label.toLowerCase())}s</option>
+      ${strataDef.buckets.map(b => `<option value="${esc(b.key)}"${filterVal === b.key ? ' selected' : ''}>${esc(b.label)}</option>`).join('')}
+    </select>` : ''}
+    <select class="select" id="cmp-ct-tissue" data-cmp-ct-tissue aria-label="Tissue shown">
+      <option value="both"${cm.ctTissue === 'both' ? ' selected' : ''}>Tissue: Both paired</option>
+      <option value="PDAC"${cm.ctTissue === 'PDAC' ? ' selected' : ''}>Tissue: PDAC only</option>
+      <option value="Adjacent"${cm.ctTissue === 'Adjacent' ? ' selected' : ''}>Tissue: Adjacent only</option>
+    </select>
+  </div>`;
+
+  const allPts = cmpAllPatients(d);
+  const valOf = (s, ctId) => {
+    const v = atlas === 'ref' ? s?.fractions?.[ctId] : s?.[fk]?.[ctId];
+    return Number.isFinite(v) ? v * 100 : NaN;
+  };
+  const pairs = allPts.map(p => {
+    const tY = valOf(p.tumor, tA.id), aY = valOf(p.adjacent, tA.id);
+    const tX = valOf(p.tumor, tB.id), aX = valOf(p.adjacent, tB.id);
+    if (![tY, aY, tX, aX].every(Number.isFinite)) return null;
+    return {
+      p: p.id, stage: p.stage, stageKey: p.stageKey, sex: p.sex, grade: p.grade, gradeGroup: p.gradeGroup,
+      age: p.age, ageBucket: p.ageBucket, mutStatus: p.krasMut ? 'Mutated' : 'WT',
+      tX, aX, tY, aY, diffT: tY - tX, shiftY: tY - aY, shiftX: tX - aX,
+    };
+  }).filter(Boolean);
+
+  /* ---- 3–4 Cell Types Mode: Shared-axis Cohort Dot-and-Whisker + Pairwise Correlation Matrix ---- */
+  if (sel.length > 2) {
+    const filtPts = allPts.filter(p => stratKey === 'tissue' || filterVal === 'all' || (stratKey === 'kras_mut' ? (p.krasMut ? 'Mutated' : 'WT') : p[strataDef.field]) === filterVal);
+    const boxes = sel.map((ctId, idx) => {
+      const info = byId.get(ctId);
+      return {
+        label: info.label.replace(' ductal-like', '').replace(' (CAF)', ''),
+        color: info.color || cmpSlotColor(idx),
+        pts: filtPts.map(p => ({ p: p.id, v: valOf(p.tumor, ctId), meta: `Stage ${p.stage || '—'}, ${p.sex || '—'}` })).filter(x => Number.isFinite(x.v)),
+      };
+    });
+    const vecs = sel.map(ctId => allPts.map(p => valOf(p.tumor, ctId)));
+    const matRows = sel.map((id1, i) => `<tr><th>${esc(byId.get(id1).label)}</th>${sel.map((id2, j) => {
+      if (i === j) return '<td style="background:var(--c-surface-2);color:var(--c-text-3)">1.00</td>';
+      const sp = cmpSpearman(vecs[i], vecs[j]);
+      const bgCol = Number.isFinite(sp.r) ? (sp.r >= 0 ? `rgba(15,118,110,${Math.min(0.32, Math.abs(sp.r) * 0.35).toFixed(2)})` : `rgba(180,35,24,${Math.min(0.32, Math.abs(sp.r) * 0.35).toFixed(2)})`) : 'transparent';
+      return `<td style="background:${bgCol}"><button type="button" class="corr-cell" data-cmp-ct-pair="${esc(id1)}|${esc(id2)}" title="Open direct scatter of ${esc(byId.get(id1).label)} vs. ${esc(byId.get(id2).label)} (Spearman ρ = ${Number.isFinite(sp.r) ? fix(sp.r, 3) : '—'})">${Number.isFinite(sp.r) ? fix(sp.r, 2) : '—'}</button></td>`;
+    }).join('')}</tr>`).join('');
+    return `${toolbar}
+      <div class="grid halves">
+        <div class="compare-col-card" style="border-top-color:#0f766e">
+          <div class="compare-col-head"><div><div class="compare-col-title">PDAC composition across ${num(sel.length)} cell types (n = ${num(filtPts.length)} patients)</div><div class="compare-col-sub">Shared Y-axis (%) · click any dot to inspect patient in Samples</div></div></div>
+          ${cmpStrataBoxSvg(boxes, { yLabel: 'PDAC fraction (%)', title: 'Multi cell-type cohort comparison', unitSuffix: '%', activeOutlier: cm.outlierPatient })}
+        </div>
+        <div class="compare-col-card" style="border-top-color:#7a5af8">
+          <div class="compare-col-head"><div><div class="compare-col-title">Pairwise PDAC fraction correlation (Spearman ρ, n = ${num(allPts.length)})</div><div class="compare-col-sub">Click any cell to open the direct 2-cell-type scatter plot</div></div></div>
+          <div class="table-wrap"><table class="cmp-corr-matrix"><thead><tr><th></th>${sel.map(id => `<th>${esc(byId.get(id).label.replace(' ductal-like', '').replace(' (CAF)', ''))}</th>`).join('')}</tr></thead><tbody>${matRows}</tbody></table></div>
+        </div>
+      </div>${cmpOutlierCalloutHtml(d)}`;
+  }
+
+  /* ---- Direct 2-Cell-Type Mode (Default): Direct Scatter + Stratified Dot-and-Whisker across all n = 36 ---- */
+  const filtPairs = (stratKey === 'tissue' || filterVal === 'all') ? pairs : pairs.filter(r => r[strataDef.field] === filterVal);
+  const scRes = cmpDirectScatterSvg(filtPairs, {
+    id: 'cmp-ct-scatter-svg',
+    xLabel: `${tB.label} (%)`, yLabel: `${tA.label} (%)`,
+    xName: tB.label, yName: tA.label, tissueF: cm.ctTissue || 'both', colorBy: stratKey,
+    strataDef, guidesMode: 'identity', activeOutlier: cm.outlierPatient,
+  });
+
+  const scLegend = stratKey === 'tissue'
+    ? `<span><span class="swatch" style="background:${GROUP_COLOR[0]}"></span>PDAC (n = ${num(filtPairs.length)})</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="#fff" stroke="${GROUP_COLOR[1]}" stroke-width="1.5"/></svg>Adjacent (n = ${num(filtPairs.length)})</span><span><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#98a2b3" stroke-width="1.4"/></svg>Same patient</span>`
+    : strataDef.buckets.map(b => `<span><span class="swatch" style="background:${b.color}"></span>${esc(b.label)} (n = ${num(pairs.filter(r => r[strataDef.field] === b.key).length)})</span>`).join('') + '<span>● PDAC · □ Adjacent</span>';
+
+  const stratEff = stratKey === 'tissue' ? 'stage' : stratKey;
+  const stratBoxDef = cmpStrataDef(stratEff, { includeWxs: showWxs, mutGene: 'KRAS' });
+  const mkBoxes = (getter) => stratBoxDef.buckets.map(b => {
+    const sub = pairs.filter(r => r[stratBoxDef.field] === b.key);
+    return { label: b.label, color: b.color, pts: sub.map(x => ({ p: x.p, v: getter(x), meta: `Stage ${x.stage || '—'}, ${x.sex || '—'}, age ${x.age ?? '—'}` })) };
+  }).filter(b => b.pts.length);
+
+  const aBoxes = mkBoxes(x => x.tY), bBoxes = mkBoxes(x => x.tX), balBoxes = mkBoxes(x => x.diffT);
+  const pA = cmpBetweenGroupsP(aBoxes.map(b => b.pts.map(x => x.v)));
+  const pB = cmpBetweenGroupsP(bBoxes.map(b => b.pts.map(x => x.v)));
+  const pBal = cmpBetweenGroupsP(balBoxes.map(b => b.pts.map(x => x.v)));
+  const medA = gcMedian(pairs.map(x => x.tY)), medB = gcMedian(pairs.map(x => x.tX)), medBal = gcMedian(pairs.map(x => x.diffT));
+
+  return `${toolbar}
+    <div class="grid two" id="cmp-ct-direct">
+      <div class="compare-col-card" style="border-top-color:#0f766e">
+        <div class="compare-col-head"><div><div class="compare-col-title">Direct scatter: ${esc(tA.label)} vs. ${esc(tB.label)} (all ${num(filtPairs.length)} patients)</div><div class="compare-col-sub">${atlas === 'ref' ? '9-type Healthy Reference' : `12-type Tumor Unified (${isCons ? 'Top-3 Consensus' : 'EPIC'})`} · click any dot to inspect outliers in Samples</div></div><span class="badge accent">n = ${num(filtPairs.length)} pairs</span></div>
+        ${scRes.svg}
+        <div class="legend static">${scLegend}</div>
+        ${cmpOutlierCalloutHtml(d)}
+      </div>
+      <div class="compare-col-card" style="border-top-color:#175cd3">
+        <div class="compare-col-head"><div><div class="compare-col-title">Cohort co-variation &amp; balance</div><div class="compare-col-sub">${stratKey === 'tissue' ? 'PDAC vs. Adjacent' : `${esc(strataDef.label)}${filterVal !== 'all' ? `: ${esc(filterVal)}` : ' (all buckets)'}`}</div></div></div>
+        <div class="compare-mini-grid">
+          <div class="compare-mini-stat"><small>Spearman ρ (shown)</small><b>${Number.isFinite(scRes.spAll.r) ? fix(scRes.spAll.r, 3) : '—'}</b><span class="sub">${scRes.spAll.p !== null ? `p = ${esc(fmtP(scRes.spAll.p))}` : 'too few'} · n = ${num(scRes.spAll.n)}</span></div>
+          <div class="compare-mini-stat"><small>Within PDAC only</small><b>ρ = ${Number.isFinite(scRes.spPdac.r) ? fix(scRes.spPdac.r, 3) : '—'}</b><span class="sub">${scRes.spPdac.p !== null ? `p = ${esc(fmtP(scRes.spPdac.p))}` : 'too few'} · n = ${num(scRes.spPdac.n)}</span></div>
+          <div class="compare-mini-stat"><small>${esc(tA.label)} PDAC med</small><b>${fix(medA, 1)}%</b><span class="sub">NAT med ${fix(gcMedian(pairs.map(x => x.aY)), 1)}%</span></div>
+          <div class="compare-mini-stat"><small>${esc(tB.label)} PDAC med</small><b>${fix(medB, 1)}%</b><span class="sub">NAT med ${fix(gcMedian(pairs.map(x => x.aX)), 1)}%</span></div>
+        </div>
+        <div class="compare-sig-bar"><span>PDAC balance (${esc(tA.label)} − ${esc(tB.label)}):</span><b>${fixSigned(medBal, 1)} pp</b><span>(n = ${num(pairs.length)} patients)</span></div>
+        ${scRes.outliers.length ? `<p class="note" style="margin:4px 0 0"><b>Notable PDAC outliers labeled:</b> ${scRes.outliers.map(o => `<button type="button" class="link-btn" data-cmp-outlier-pick="${esc(o.p)}">${esc(o.p)}</button>`).join(', ')}.</p>` : ''}
+      </div>
+    </div>
+    <div class="compare-block" id="cmp-ct-strata-block">
+      <div class="grid halves">
+        <div class="compare-col-card" style="border-top-color:${tA.color || '#0f766e'}">
+          <div class="compare-col-head"><div><div class="compare-col-title">${esc(tA.label)} (PDAC %) by ${esc(stratBoxDef.label.toLowerCase())}</div><div class="compare-col-sub">n = ${num(pairs.length)} patients · dashed line = cohort median (${fix(medA, 1)}%)</div></div><span class="badge muted">${pA !== null ? `${aBoxes.length === 2 ? 'Mann–Whitney' : 'Kruskal–Wallis'} p = ${esc(fmtP(pA))}` : 'descriptive'}</span></div>
+          ${cmpStrataBoxSvg(aBoxes, { yLabel: `${tA.label} (%)`, title: `${tA.label} by ${stratBoxDef.label}`, cohortMedian: medA, unitSuffix: '%', activeOutlier: cm.outlierPatient })}
+        </div>
+        <div class="compare-col-card" style="border-top-color:${tB.color || '#d55e00'}">
+          <div class="compare-col-head"><div><div class="compare-col-title">${esc(tB.label)} (PDAC %) by ${esc(stratBoxDef.label.toLowerCase())}</div><div class="compare-col-sub">n = ${num(pairs.length)} patients · dashed line = cohort median (${fix(medB, 1)}%)</div></div><span class="badge muted">${pB !== null ? `${bBoxes.length === 2 ? 'Mann–Whitney' : 'Kruskal–Wallis'} p = ${esc(fmtP(pB))}` : 'descriptive'}</span></div>
+          ${cmpStrataBoxSvg(bBoxes, { yLabel: `${tB.label} (%)`, title: `${tB.label} by ${stratBoxDef.label}`, cohortMedian: medB, unitSuffix: '%', activeOutlier: cm.outlierPatient })}
+        </div>
+      </div>
+      <details class="cmp-details-fold"><summary>Balance (${esc(tA.label)} − ${esc(tB.label)} pp) across ${esc(stratBoxDef.label.toLowerCase())} (${pBal !== null ? `p = ${esc(fmtP(pBal))}` : 'descriptive'})</summary>
+        ${cmpStrataBoxSvg(balBoxes, { yLabel: `${tA.label} − ${tB.label} (pp)`, title: 'Cell-type balance by stratum', cohortMedian: medBal, zeroLine: true, unitSuffix: ' pp', activeOutlier: cm.outlierPatient })}
+      </details>
+    </div>`;
+}
+
+/* ---------- COMPARE TAB 3: Direct Pathway & Metabolism Comparison ---------- */
+function cmpRenderPathwaysCohort(d) {
+  const cm = state.compare;
+  const isSets = cm.pwSource === 'sets';
+  const zmode = !isSets && cm.pwScale === 'z';
+  let pool = [];
+  if (isSets) {
+    if (!d.genesets) return '<p class="note is-loading">Loading cell-type signaling gene sets…</p>';
+    pool = cmpAllSets(d).map(s => ({
+      id: s.id, name: s.label, sub: GS_LABEL[s.collection] || s.collection,
+      ctNames: d.genesets.cellTypes, vals: s.activity,
+      bulkScore: (() => {
+        const c = d.comparison, idx = c ? enrichmentIndex(c) : new Map();
+        const prog = new Map((c?.pathways?.progeny || []).map(x => [`PROGENY_${x.pathway}`, x]));
+        const b = idx.get(s.id) || prog.get(s.id);
+        return b ? { nes: b.nes ?? b.score, padj: b.padj } : null;
+      })(),
+    }));
+  } else {
+    pool = (d.pathways || []).map(p => ({
+      id: p.id, name: p.name, sub: p.category,
+      ctNames: d.cellTypes.map(t => t.name), vals: zmode ? p.z : p.activity,
+      bulkScore: p.bulk ? { nes: p.bulk.nes, padj: p.bulk.padj } : null,
+    }));
+  }
+  if (!pool.length) return '<div class="empty">No pathways available in this source.</div>';
+
+  const list = isSets ? cm.pwSets : cm.pwMet;
+  const byId = new Map(pool.map(x => [x.id, x]));
+  const valid = list.filter(id => byId.has(id)).slice(0, COMPARE_MAX);
+  if (valid.length < 2) {
+    list.length = 0;
+    list.push(...pool.slice(0, Math.min(2, pool.length)).map(x => x.id));
+  }
+  const sel = list.filter(id => byId.has(id)).slice(0, COMPARE_MAX).map(id => byId.get(id));
+  const pA = sel[0], pB = sel[1] || sel[0];
+  const addable = pool.filter(x => !sel.some(s => s.id === x.id));
+  const extraChips = sel.slice(2).map((p, i) => `<span class="compare-slot-chip" style="border-color:${cmpSlotColor(i + 2)}"><span class="slot-dot" style="background:${cmpSlotColor(i + 2)}"></span><span>${esc(p.name)}</span><button type="button" class="slot-rm" data-cmp-rm="${isSets ? 'sets' : 'metabolism'}" data-cmp-id="${esc(p.id)}" aria-label="Remove">×</button></span>`).join('');
+
+  const toolbar = `<div class="cmp-toolbar" id="cmp-pw-toolbar">
+    <select class="select" id="cmp-pw-source" data-cmp-pw-source aria-label="Pathway source">
+      <option value="metabolism"${!isSets ? ' selected' : ''}>Reactome 97 Metabolism (${num((d.pathways || []).length)})</option>
+      <option value="sets"${isSets ? ' selected' : ''}>Signaling Gene Sets (Hallmark &amp; PROGENy)</option>
+    </select>
+    <div class="cmp-slot-wrap"><span class="slot-dot" style="background:#0f766e"></span><select class="select" id="cmp-pw-a" data-cmp-pw-slot="0" aria-label="Pathway A">${pool.slice(0, 120).map(x => `<option value="${esc(x.id)}"${x.id === pA.id ? ' selected' : ''}>Y: ${esc(x.name)}</option>`).join('')}</select></div>
+    <button type="button" class="btn btn-secondary btn-sm" data-cmp-pw-swap title="Swap Pathway A and B">⇄</button>
+    <div class="cmp-slot-wrap"><span class="slot-dot" style="background:#d55e00"></span><select class="select" id="cmp-pw-b" data-cmp-pw-slot="1" aria-label="Pathway B">${pool.slice(0, 120).map(x => `<option value="${esc(x.id)}"${x.id === pB.id ? ' selected' : ''}>X: ${esc(x.name)}</option>`).join('')}</select></div>
+    ${extraChips}
+    ${sel.length < COMPARE_MAX && addable.length ? `<select class="select" id="cmp-pw-add" data-cmp-addselect="${isSets ? 'sets' : 'metabolism'}" aria-label="Add 3rd or 4th pathway"><option value="">+ Add pathway (${num(sel.length)}/${COMPARE_MAX})…</option>${addable.slice(0, 80).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>` : ''}
+    ${!isSets ? `<select class="select" id="cmp-pw-scale" data-cmp-pw-scale aria-label="Metabolic scale"><option value="activity"${!zmode ? ' selected' : ''}>Scale: Activity (t-stat)</option><option value="z"${zmode ? ' selected' : ''}>Scale: z-score</option></select>` : ''}
+  </div>`;
+
+  /* 3–4 Pathways: compact shared-scale matrix table */
+  if (sel.length > 2) {
+    const ctNames = sel[0].ctNames;
+    const maxAbs = Math.max(1, ...sel.flatMap(p => p.vals.filter(Number.isFinite).map(Math.abs)));
+    const rows = ctNames.map((t, ti) => `<tr><td><span class="swatch" style="background:${typeColor(t)};margin-right:6px"></span>${esc(typeLabel(t))}</td>${sel.map(p => {
+      const v = p.vals[ti];
+      return `<td class="num"><span class="heat" style="${zmode || isSets ? diverge(v, maxAbs) : heat(v, 0, maxAbs)}">${sig(v)}</span></td>`;
+    }).join('')}</tr>`).join('');
+    const bulkRow = `<tr style="background:var(--c-surface-2)"><td><b>36-pt Bulk PDAC vs. NAT</b></td>${sel.map(p => `<td class="num">${p.bulkScore && Number.isFinite(p.bulkScore.nes) ? `<b>${fixSigned(p.bulkScore.nes, 2)}</b><small>FDR q = ${esc(cmpFmtQ(p.bulkScore.padj))}</small>` : '—'}</td>`).join('')}</tr>`;
+    return `${toolbar}<div class="table-wrap"><table class="table compact"><thead><tr><th>Cell type (9-type reference)</th>${sel.map((p, i) => `<th class="num"><span class="swatch" style="background:${cmpSlotColor(i)};margin-right:4px"></span>${esc(p.name)}<small>${esc(p.sub)}</small></th>`).join('')}</tr></thead><tbody>${rows}${bulkRow}</tbody></table></div>`;
+  }
+
+  /* Direct 2-Pathway View: Scatter across cell types + Δ(A − B) diverging bars */
+  const pts = pA.ctNames.map((t, i) => ({ t, label: typeLabel(t), color: typeColor(t), x: pB.vals[i], y: pA.vals[i] })).filter(r => Number.isFinite(r.x) && Number.isFinite(r.y));
+  const sp = cmpSpearman(pts.map(r => r.x), pts.map(r => r.y));
+  const allV = pts.flatMap(r => [r.x, r.y]);
+  const lo = Math.min(...allV) - Math.max(0.3, (Math.max(...allV) - Math.min(...allV)) * 0.14);
+  const hi = Math.max(...allV) + Math.max(0.3, (Math.max(...allV) - Math.min(...allV)) * 0.14);
+  const L = 52, W = 360, T = 14, H = 250, B = 42;
+  const X = v => L + ((v - lo) / ((hi - lo) || 1)) * W;
+  const Y = v => T + H - ((v - lo) / ((hi - lo) || 1)) * H;
+  const tk = ticksFor(lo, hi, 5);
+  const xT = tk.map(v => `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${T + H}" y2="${T + H + 4}" stroke="#98a2b3"/><line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${T}" y2="${T + H}" stroke="#f1f4f8"/><text x="${X(v).toFixed(1)}" y="${T + H + 16}" text-anchor="middle">${sig(v)}</text>`).join('');
+  const yT = tk.map(v => `<line x1="${L - 4}" x2="${L}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#f1f4f8"/><text x="${L - 7}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${sig(v)}</text>`).join('');
+  const diag = `<line x1="${X(lo).toFixed(1)}" y1="${Y(lo).toFixed(1)}" x2="${X(hi).toFixed(1)}" y2="${Y(hi).toFixed(1)}" stroke="#cbd5e1" stroke-dasharray="4 3"/>`;
+  const dots = pts.map(r => `<circle cx="${X(r.x).toFixed(1)}" cy="${Y(r.y).toFixed(1)}" r="5" fill="${r.color}" stroke="#fff" stroke-width="1"><title>${esc(r.label)} · ${esc(pA.name)}: ${sig(r.y)}, ${esc(pB.name)}: ${sig(r.x)}</title></circle><text x="${(X(r.x) + (X(r.x) > L + W * 0.78 ? -7 : 7)).toFixed(1)}" y="${(Y(r.y) + 3.5).toFixed(1)}" text-anchor="${X(r.x) > L + W * 0.78 ? 'end' : 'start'}" font-size="10" fill="#1d2939">${esc(r.label.replace(' (gamma)', ''))}</text>`).join('');
+  const scatterSvg = `<div class="compare-svg-wrap"><svg class="svgplot" id="cmp-pw-scatter-svg" viewBox="0 0 ${L + W + 14} ${T + H + B}" role="img" aria-label="Direct scatter of ${esc(pA.name)} versus ${esc(pB.name)} across cell types"><g font-size="10.5" fill="#667085">${xT}${yT}${diag}<line x1="${L}" x2="${L}" y1="${T}" y2="${T + H}" stroke="#98a2b3"/><line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="#98a2b3"/><text class="axis-title" x="${L + W / 2}" y="${T + H + 34}" text-anchor="middle" fill="#d55e00">${esc(pB.name.slice(0, 38))}</text><text class="axis-title" transform="translate(13 ${T + H / 2}) rotate(-90)" text-anchor="middle" fill="#0f766e">${esc(pA.name.slice(0, 38))}</text></g>${dots}</svg></div>`;
+
+  const diffs = pts.map(r => ({ ...r, d: r.y - r.x })).sort((a, b) => b.d - a.d);
+  const maxD = Math.max(0.5, ...diffs.map(r => Math.abs(r.d)));
+  const bars = diffs.map(r => {
+    const w = (Math.abs(r.d) / maxD) * 50, left = r.d >= 0 ? 50 : 50 - w, col = r.d >= 0 ? '#0f766e' : '#d55e00';
+    return `<div style="display:grid;grid-template-columns:108px 1fr 56px;gap:6px;align-items:center;font-size:11.5px;padding:3px 0"><span style="color:var(--ink-2)">${esc(r.label.replace(' (gamma)', ''))}</span><span style="position:relative;height:9px;background:var(--line-2);border-radius:4px"><i style="position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:#98a2b3"></i><i style="position:absolute;left:${left.toFixed(1)}%;width:${w.toFixed(1)}%;top:0;bottom:0;background:${col};border-radius:3px"></i></span><b style="text-align:right;font-variant-numeric:tabular-nums">${fixSigned(r.d, 2)}</b></div>`;
+  }).join('');
+
+  return `${toolbar}
+    <div class="grid halves" id="cmp-pw-direct">
+      <div class="compare-col-card" style="border-top-color:#0f766e">
+        <div class="compare-col-head"><div><div class="compare-col-title">Direct scatter across cell types (n = ${num(pts.length)} types)</div><div class="compare-col-sub">Spearman ρ = ${Number.isFinite(sp.r) ? fix(sp.r, 3) : '—'}${sp.p !== null ? ` (p = ${esc(fmtP(sp.p))})` : ''} · dashed 1:1 line</div></div></div>
+        ${scatterSvg}
+      </div>
+      <div class="compare-col-card" style="border-top-color:#d55e00">
+        <div class="compare-col-head"><div><div class="compare-col-title">Direct difference: Δ(${esc(pA.name.slice(0, 24))} − ${esc(pB.name.slice(0, 24))})</div><div class="compare-col-sub">Positive (teal) = higher in Pathway A · Negative (vermilion) = higher in Pathway B</div></div></div>
+        <div id="cmp-pw-delta-bars">${bars}</div>
+        <div class="compare-sig-bar" style="margin-top:8px"><span><b>${esc(pA.name.slice(0, 28))}</b>: 36-pt Bulk ${pA.bulkScore && Number.isFinite(pA.bulkScore.nes) ? `NES ${fixSigned(pA.bulkScore.nes, 2)} (FDR q = ${esc(cmpFmtQ(pA.bulkScore.padj))})` : '—'}</span></div>
+        <div class="compare-sig-bar"><span><b>${esc(pB.name.slice(0, 28))}</b>: 36-pt Bulk ${pB.bulkScore && Number.isFinite(pB.bulkScore.nes) ? `NES ${fixSigned(pB.bulkScore.nes, 2)} (FDR q = ${esc(cmpFmtQ(pB.bulkScore.padj))})` : '—'}</span></div>
+      </div>
+    </div>`;
+}
+
+/* ---------- Main Cohort-Powered Comparison Studio Wrapper ---------- */
 function compareStudioHtml(d) {
   if (!state.compare.open || !d) return '';
   cmpSeedDefaults(d);
-  const cm = state.compare, mode = cm.mode || 'patients';
+  const cm = state.compare;
+  const mode = ['genes', 'cellTypes', 'pathways'].includes(cm.mode) ? cm.mode : 'genes';
+  cm.mode = mode;
   cmpEnsureData(d, mode);
 
   const countOf = m => {
-    if (m === 'krasPpia') return `${cm.kpGeneA || 'KRAS'} / ${cm.kpGeneB || 'PPIA'}`;
-    const l = cmpListFor(m);
-    return `${l ? l.length : 0}/${COMPARE_MAX}`;
+    if (m === 'genes') return cm.genes.length === 2 ? `${cm.genes[0]} vs. ${cm.genes[1]}` : `${cm.genes.length}/${COMPARE_MAX}`;
+    if (m === 'cellTypes') return `${(cm.ctAtlas === 'ref' ? cm.ctRefTypes : cm.ctTypes).length}/${COMPARE_MAX}`;
+    return `${(cm.pwSource === 'sets' ? cm.pwSets : cm.pwMet).length}/${COMPARE_MAX}`;
   };
-  const modeTabs = `<div class="compare-mode-tabs" role="tablist" aria-label="Comparison dimension">${COMPARE_MODES.map(([k, lbl]) => `<button type="button" role="tab" aria-selected="${mode === k}" class="${mode === k ? 'active' : ''}" data-cmp-mode="${k}">${esc(lbl)} <small>${esc(countOf(k))}</small></button>`).join('')}</div>`;
-
-  /* Build Picker Bar for the 6 list-based modes */
-  let pickerBar = '';
-  if (mode !== 'krasPpia') {
-    const list = cmpListFor(mode) || [], atMax = list.length >= COMPARE_MAX, q = (cm.query || '').trim().toLowerCase();
-    let itemLabel = id => id, itemSub = () => '', options = [], presets = [];
-    if (mode === 'patients') {
-      const pts = cmpAllPatients(d), byId = new Map(pts.map(p => [p.id, p]));
-      itemLabel = id => id;
-      itemSub = id => { const p = byId.get(id); return p ? `Stage ${p.stage || '—'}${p.krasMut ? ` · KRAS ${p.krasMut}` : ''}` : ''; };
-      options = pts.filter(p => !list.includes(p.id) && (!q || `${p.id} ${p.stage} ${p.grade} ${p.krasMut || 'wt'}`.toLowerCase().includes(q)))
-        .map(p => ({ id: p.id, label: p.id, sub: `Stage ${p.stage || '—'} · ${p.grade || '—'}${p.krasMut ? ` · KRAS ${p.krasMut}` : ' · WT'}${p.scShown ? ' · SC' : ''}${p.protStatus === 'both' ? ' · Prot' : ''}` }));
-      const pickStage = st => pts.find(p => p.stage === st)?.id;
-      presets = [
-        ['4 full-profile (RNA+Prot+SC)', ['C3L-00819', 'C3L-00640', 'C3L-02899', 'C3N-00517'].filter(id => byId.has(id))],
-        ['4 stages (IB · IIA · III · IV)', [pickStage('IB'), pickStage('IIA'), pickStage('III'), pickStage('IV')].filter(Boolean)],
-        ['KRAS-mut vs. KRAS-WT', ['C3L-00819', 'C3L-00640', 'C3N-00517', 'C3N-01385'].filter(id => byId.has(id))],
-      ];
-    } else if (mode === 'unifiedTypes') {
-      const ut = cmpUnifiedTypes(d), byId = new Map(ut.map(x => [x.id, x]));
-      itemLabel = id => byId.get(id)?.label || id;
-      itemSub = id => { const r = byId.get(id); return r ? `q=${cmpFmtQ(r.epic_padj)}` : ''; };
-      options = ut.filter(x => !list.includes(x.id) && (!q || `${x.label} ${x.id}`.toLowerCase().includes(q))).map(x => ({ id: x.id, label: x.label, sub: `PDAC ${fix(x.epic_pdac_median_pct, 1)}%` }));
-      presets = [
-        ['Tumor & stroma (4)', ['malignant', 'CAF', 'acinar', 'macrophage_myeloid']],
-        ['Immune compartment (4)', ['macrophage_myeloid', 'T_NK', 'B_plasma', 'mast']],
-        ['Exocrine & vascular (4)', ['acinar', 'ductal_normal', 'endothelial', 'endocrine']],
-      ];
-    } else if (mode === 'refTypes') {
-      const rt = d.cellTypes || [];
-      itemLabel = id => typeLabel(id);
-      options = rt.filter(t => !list.includes(t.name) && (!q || `${t.label} ${t.name}`.toLowerCase().includes(q))).map(t => ({ id: t.name, label: t.label, sub: '9-type ref' }));
-      presets = [
-        ['Top PDAC shifts (4)', ['stellate', 'ductal', 'acinar', 'beta']],
-        ['Islet endocrine (4)', ['alpha', 'beta', 'delta', 'gamma']],
-      ];
-    } else if (mode === 'genes') {
-      const defaults = ['KRAS', 'PPIA', 'TP53', 'SMAD4', 'CDKN2A', 'KRT19', 'CEACAM5', 'TNS4', 'CLDN18', 'FAP', 'COL1A1', 'PRSS1', 'INS'];
-      const hits = q ? cmpPairGeneMatches(d, cm.query || '', list).hits.map(h => h.gene) : defaults.filter(g => !list.includes(g));
-      options = hits.slice(0, 12).map(g => { const dx = lookupDe(d, g); return { id: g, label: g, sub: dx ? `log2FC ${fixSigned(lookupNz(dx.lfc), 2)} · adj. p ${lookupP(dx.padj)}` : '' }; });
-      presets = [
-        ['KRAS · PPIA · KRT19 · PRSS1', ['KRAS', 'PPIA', 'KRT19', 'PRSS1']],
-        ['Core drivers (4)', ['KRAS', 'TP53', 'SMAD4', 'CDKN2A']],
-        ['Surface targets (4)', ['CLDN18', 'CEACAM5', 'MSLN', 'EPCAM']],
-      ];
-    } else if (mode === 'sets') {
-      const allS = cmpAllSets(d), byId = new Map(allS.map(s => [s.id, s]));
-      itemLabel = id => byId.get(id)?.label || id;
-      itemSub = id => GS_LABEL[byId.get(id)?.collection] || '';
-      options = allS.filter(s => !list.includes(s.id) && (!q || `${s.label} ${s.id} ${GS_LABEL[s.collection] || ''}`.toLowerCase().includes(q))).slice(0, 12)
-        .map(s => ({ id: s.id, label: s.label, sub: GS_LABEL[s.collection] || s.collection }));
-      presets = [
-        ['Top PDAC Hallmarks (4)', ['HALLMARK_EPITHELIAL_MESENCHYMAL_TRANSITION', 'HALLMARK_HYPOXIA', 'HALLMARK_GLYCOLYSIS', 'HALLMARK_TNFA_SIGNALING_VIA_NFKB'].filter(id => byId.has(id))],
-        ['PROGENy axes (4)', ['PROGENY_TGFb', 'PROGENY_Hypoxia', 'PROGENY_EGFR', 'PROGENY_MAPK'].filter(id => byId.has(id))],
-      ];
-    } else if (mode === 'metabolism') {
-      const ps = d.pathways || [], byId = new Map(ps.map(p => [p.id, p]));
-      itemLabel = id => byId.get(id)?.name || id;
-      itemSub = id => id;
-      options = ps.filter(p => !list.includes(p.id) && (!q || `${p.name} ${p.id} ${p.category}`.toLowerCase().includes(q))).slice(0, 12)
-        .map(p => ({ id: p.id, label: p.name, sub: p.id }));
-      const top4 = ps.slice().sort((a, b) => b.spread - a.spread).slice(0, 4).map(p => p.id);
-      const gly = ps.find(p => /glycolysis/i.test(p.name))?.id, ppp = ps.find(p => /pentose phosphate/i.test(p.name))?.id, tca = ps.find(p => /citric acid|tca/i.test(p.name))?.id, fa = ps.find(p => /fatty acid metabolism/i.test(p.name))?.id;
-      presets = [
-        ['Core carbon & lipid (4)', [gly, ppp, tca, fa].filter(Boolean)],
-        ['Top 4 variable pathways', top4],
-      ];
-    }
-    const chips = list.map((id, idx) => `<span class="compare-slot-chip" style="border-color:${cmpSlotColor(idx)}"><span class="slot-dot" style="background:${cmpSlotColor(idx)}"></span><span>${esc(itemLabel(id))}</span>${itemSub(id) ? `<span class="slot-meta">${esc(itemSub(id))}</span>` : ''}<button type="button" class="slot-rm" data-cmp-rm="${esc(mode)}" data-cmp-id="${esc(id)}" aria-label="Remove ${esc(itemLabel(id))}">×</button></span>`).join('');
-    const selectHtml = (mode === 'patients' || mode === 'unifiedTypes' || mode === 'refTypes') && options.length
-      ? `<select class="select" id="compare-picker-select" data-cmp-addselect="${esc(mode)}" aria-label="Add item to compare"${atMax ? ' disabled' : ''}><option value="">+ Add ${mode === 'patients' ? 'patient' : 'cell type'} (${list.length}/${COMPARE_MAX})…</option>${options.map(o => `<option value="${esc(o.id)}">${esc(o.label)}${o.sub ? ` — ${esc(o.sub)}` : ''}</option>`).join('')}</select>` : '';
-    const ph = { patients: 'Filter patients by ID, stage, or KRAS…', unifiedTypes: 'Filter 12 cell types…', refTypes: 'Filter 9 cell types…', genes: 'Search any of 20,009 tested genes…', sets: 'Search gene sets (Hallmark, PROGENy…)…', metabolism: 'Search Reactome metabolic pathways…' }[mode] || 'Search…';
-    const sugHtml = options.slice(0, 8).map(o => `<button type="button" data-cmp-add="${esc(mode)}" data-cmp-id="${esc(o.id)}"${atMax ? ' disabled' : ''}>+ ${esc(o.label)}${o.sub ? ` <small>${esc(o.sub)}</small>` : ''}</button>`).join('');
-    const presetHtml = presets.filter(([, arr]) => arr.length).map(([lbl, arr]) => `<button type="button" class="btn btn-secondary btn-sm" data-cmp-preset="${esc(mode)}" data-cmp-ids="${esc(arr.join('|'))}">${esc(lbl)}</button>`).join('');
-    pickerBar = `<div class="compare-picker-bar">
-      <div class="compare-selected-row"><span class="badge accent">${num(list.length)} / ${COMPARE_MAX} selected</span>${chips || '<span class="note" style="margin:0">None selected yet — choose below or pick a preset.</span>'}${list.length ? `<button type="button" class="btn btn-ghost btn-sm" data-cmp-clear="${esc(mode)}">Clear</button>` : ''}</div>
-      <div class="compare-add-row">${selectHtml}<label class="search">${icon('search')}<input class="input" id="compare-picker-search" type="search" placeholder="${esc(ph)}" value="${esc(cm.query || '')}" aria-label="${esc(ph)}" autocomplete="off" spellcheck="false"></label><div class="compare-presets"><span class="note">Presets:</span>${presetHtml}</div></div>
-      ${sugHtml && (q || mode === 'genes' || mode === 'sets' || mode === 'metabolism') ? `<div class="compare-suggestions">${sugHtml}${atMax ? '<span class="note" style="margin:0">Maximum 4 items selected — remove one to add another.</span>' : ''}</div>` : ''}
-    </div>`;
-  }
+  const modeTabs = `<div class="compare-mode-tabs" role="tablist" aria-label="Cohort comparison dimension">${COMPARE_MODES.map(([k, lbl]) => `<button type="button" role="tab" aria-selected="${mode === k}" class="${mode === k ? 'active' : ''}" data-cmp-mode="${k}">${esc(lbl)} <small>${esc(countOf(k))}</small></button>`).join('')}<button type="button" class="btn btn-ghost btn-sm" style="margin-left:auto" data-cmp-launch="patients">Individual patients (Samples) →</button></div>`;
 
   let body = '';
-  if (mode === 'patients') body = cmpRenderPatients(d);
-  else if (mode === 'unifiedTypes') body = cmpRenderUnifiedTypes(d);
-  else if (mode === 'refTypes') body = cmpRenderRefTypes(d);
-  else if (mode === 'genes') body = cmpRenderGenes(d);
-  else if (mode === 'sets') body = cmpRenderSets(d);
-  else if (mode === 'metabolism') body = cmpRenderMetabolism(d);
-  else if (mode === 'krasPpia') body = cmpRenderKrasPpia(d);
+  if (mode === 'genes') body = cmpRenderGenesCohort(d);
+  else if (mode === 'cellTypes') body = cmpRenderCellTypesCohort(d);
+  else body = cmpRenderPathwaysCohort(d);
 
   return `<section class="card compare-studio" id="compare-studio" data-compare-mode="${esc(mode)}">
-    <div class="card-head"><div><div class="eyebrow">Side-by-side comparison (up to ${COMPARE_MAX} at once)</div><div class="card-title">Compare patients, cell types, genes, pathways &amp; gene pairs</div><div class="card-sub">Select up to ${COMPARE_MAX} items — or any two tested genes for paired scatter, stoichiometry ratio, and 3–4 category grouped views — retaining cohort significance values (p, adjusted p, FDR q) and sample counts (n).</div></div>
-      <button type="button" class="btn btn-secondary btn-sm" data-action="compare-close">Close comparison ×</button></div>
-    <div class="card-body">${modeTabs}${pickerBar}${body}</div></section>`;
+    <div class="card-head"><div><div class="eyebrow">Cohort-powered direct comparison (all n = ${num(d.counts.patients || 36)} paired patients)</div><div class="card-title">Direct comparison across clinical strata (Stage · Sex · Age · Grade)</div><div class="card-sub">Compare two genes, cell types, or pathways directly across the full cohort with correlation, stratified dot-and-whisker distributions, cohort medians, and clickable outliers.</div></div>
+      <button type="button" class="btn btn-secondary btn-sm" data-action="compare-close">Close ×</button></div>
+    <div class="card-body">${modeTabs}${body}</div></section>`;
 }
 
 /* ---------- Events ---------- */
@@ -5438,7 +5684,7 @@ const ROW_KEYS = ['pathway', 'gs', 'litrow', 'samplePick', 'gene', 'cmpgene', 'c
 document.addEventListener('click', e => {
   const link = e.target.closest('a[href]');
   if (link && !link.dataset.view) return;   /* ordinary links (PubMed, Reactome, downloads) open without selecting the row */
-  const el = e.target.closest('[data-cmp-launch],[data-cmp-mode],[data-cmp-pin],[data-cmp-add],[data-cmp-rm],[data-cmp-clear],[data-cmp-preset],[data-cmp-ptpanel],[data-cmp-gexpr],[data-cmp-gratio],[data-cmp-metscale],[data-kp-seta],[data-kp-setb],[data-kp-swap],[data-kp-pair],[data-kp-mod],[data-kp-stage],[data-kp-tissue],[data-kp-ratioby],[data-kp-gdim],[data-kp-cat],[data-deconv-method],[data-pdacreg-sub],[data-xenium-filter],[data-traj-fib],[data-traj-prog],[data-tip-key],[data-comptype],[data-view],[data-action],[data-pathway],[data-type],[data-color],[data-gene],[data-figure],[data-src],[data-gscol],[data-gs],[data-gstype],[data-littype],[data-cmpcol],[data-cmpgene],[data-cmpset],[data-cmpprogeny],[data-sort-table],[data-sample-pick],[data-space],[data-mapgroup],[data-heat-all],[data-heat-scale],[data-litfilter],[data-litrow],[data-ovgene],[data-ovset],[data-gsjump],[data-lookup],[data-compview],[data-healthyview],[data-focustype],[data-spsection],[data-depage],[data-cmpgene-pick],[data-compstage],[data-gslead],[data-gsug],[data-prot-cohort],.modal-close,.menu-btn,.overlay');
+  const el = e.target.closest('[data-cmp-launch],[data-cmp-mode],[data-cmp-pin],[data-cmp-add],[data-cmp-rm],[data-cmp-clear],[data-cmp-gene-addtoggle],[data-cmp-ct-swap],[data-cmp-ct-pair],[data-cmp-pw-swap],[data-cmp-outlier-pick],[data-cmp-clear-outlier],[data-cmp-jump-sample],[data-samples-cmp-toggle],[data-samples-cmpsub],[data-samples-pick-matching],[data-samples-facet-reset],[data-kp-seta],[data-kp-setb],[data-kp-addextra],[data-kp-swap],[data-kp-pair],[data-deconv-method],[data-pdacreg-sub],[data-xenium-filter],[data-traj-fib],[data-traj-prog],[data-tip-key],[data-comptype],[data-view],[data-action],[data-pathway],[data-type],[data-color],[data-gene],[data-figure],[data-src],[data-gscol],[data-gs],[data-gstype],[data-littype],[data-cmpcol],[data-cmpgene],[data-cmpset],[data-cmpprogeny],[data-sort-table],[data-sample-pick],[data-space],[data-mapgroup],[data-heat-all],[data-heat-scale],[data-litfilter],[data-litrow],[data-ovgene],[data-ovset],[data-gsjump],[data-lookup],[data-compview],[data-healthyview],[data-focustype],[data-spsection],[data-depage],[data-cmpgene-pick],[data-compstage],[data-gslead],[data-gsug],[data-prot-cohort],.modal-close,.menu-btn,.overlay');
   if (!e.target.closest?.('#global-search') && state.globalSearch.open) { state.globalSearch.open = false; state.globalSearch.idx = -1; renderGlobalSearch(); }
   if (!e.target.closest?.('[data-tip-key]')) hideTooltip();
   if ($('#sidebar').classList.contains('open') && !e.target.closest('#sidebar') && !e.target.closest('.menu-btn')) { $('#sidebar').classList.remove('open'); generalMenuState(false); }
@@ -5449,26 +5695,46 @@ document.addEventListener('click', e => {
   const ds = el.dataset;
   if (ds.tipKey) { e.stopPropagation(); showTooltipFor(el); return; }
   if (ds.cmpLaunch) { cmpOpenForView(ds.cmpLaunch); return; }
-  if (ds.cmpMode) { state.compare.mode = ds.cmpMode; state.compare.query = ''; cmpSeedDefaults(state.data); rerender(); return; }
+  if (ds.cmpMode) { state.compare.mode = ds.cmpMode; state.compare.outlierPatient = null; cmpSeedDefaults(state.data); rerender(); return; }
   if (ds.cmpPin) { e.stopPropagation(); cmpToggleItem(ds.cmpPin, ds.cmpId, { openStudio: true }); return; }
   if (ds.cmpAdd) { cmpToggleItem(ds.cmpAdd, ds.cmpId, { openStudio: true }); return; }
   if (ds.cmpRm) { const l = cmpListFor(ds.cmpRm); if (l) { const i = l.indexOf(ds.cmpId); if (i >= 0) l.splice(i, 1); rerender(); } return; }
   if (ds.cmpClear) { const l = cmpListFor(ds.cmpClear); if (l) { l.length = 0; rerender(); } return; }
-  if (ds.cmpPreset) { const l = cmpListFor(ds.cmpPreset); if (l) { l.length = 0; l.push(...String(ds.cmpIds || '').split('|').filter(Boolean).slice(0, COMPARE_MAX)); rerender(); } return; }
-  if (ds.cmpPtpanel) { state.compare.patientGenePanel = ds.cmpPtpanel; rerender(); return; }
-  if (ds.cmpGexpr) { state.compare.geneExprBy = ds.cmpGexpr; rerender(); return; }
-  if (ds.cmpGratio) { state.compare.geneRatioBy = ds.cmpGratio; rerender(); return; }
-  if (ds.cmpMetscale) { state.compare.metScale = ds.cmpMetscale; rerender(); return; }
-  if (ds.kpSeta) { state.compare.kpGeneA = ds.kpSeta; state.compare.kpQueryA = ''; rerender(); return; }
-  if (ds.kpSetb) { state.compare.kpGeneB = ds.kpSetb; state.compare.kpQueryB = ''; rerender(); return; }
-  if (ds.kpSwap !== undefined) { const t = state.compare.kpGeneA; state.compare.kpGeneA = state.compare.kpGeneB; state.compare.kpGeneB = t; state.compare.kpQueryA = ''; state.compare.kpQueryB = ''; rerender(); return; }
-  if (ds.kpPair) { const [a, b] = String(ds.kpPair).split('|'); if (a && b) { state.compare.kpGeneA = a; state.compare.kpGeneB = b; state.compare.kpQueryA = ''; state.compare.kpQueryB = ''; rerender(); } return; }
-  if (ds.kpMod) { state.compare.kpModality = ds.kpMod; rerender(); return; }
-  if (ds.kpStage) { state.compare.kpStage = ds.kpStage; rerender(); return; }
-  if (ds.kpTissue) { state.compare.kpTissue = ds.kpTissue; rerender(); return; }
-  if (ds.kpRatioby) { state.compare.kpRatioBy = ds.kpRatioby; rerender(); return; }
-  if (ds.kpGdim) { state.compare.kpGroupDim = ds.kpGdim; state.compare.kpGroupCats = []; rerender(); return; }
-  if (ds.kpCat) { const l = state.compare.kpGroupCats || []; const i = l.indexOf(ds.kpCat); if (i >= 0) { if (l.length > 1) l.splice(i, 1); } else if (l.length < COMPARE_MAX) { l.push(ds.kpCat); } state.compare.kpGroupCats = l; rerender(); return; }
+  if (ds.cmpGeneAddtoggle !== undefined) { state.compare.geneAddOpen = !state.compare.geneAddOpen; state.compare.geneQueryExtra = ''; rerender(); return; }
+  if (ds.kpSeta) { state.compare.genes[0] = ds.kpSeta; state.compare.geneQueryA = ''; rerender(); return; }
+  if (ds.kpSetb) { state.compare.genes[1] = ds.kpSetb; state.compare.geneQueryB = ''; rerender(); return; }
+  if (ds.kpAddextra) { if (!state.compare.genes.includes(ds.kpAddextra) && state.compare.genes.length < COMPARE_MAX) state.compare.genes.push(ds.kpAddextra); state.compare.geneQueryExtra = ''; state.compare.geneAddOpen = false; rerender(); return; }
+  if (ds.kpSwap !== undefined) { const g = state.compare.genes; if (g.length >= 2) { [g[0], g[1]] = [g[1], g[0]]; } state.compare.geneQueryA = ''; state.compare.geneQueryB = ''; rerender(); return; }
+  if (ds.kpPair) { const [a, b] = String(ds.kpPair).split('|'); if (a && b) { state.compare.genes = [a, b]; state.compare.geneQueryA = ''; state.compare.geneQueryB = ''; state.compare.geneAddOpen = false; rerender(); } return; }
+  if (ds.cmpCtSwap !== undefined) { const l = state.compare.ctAtlas === 'ref' ? state.compare.ctRefTypes : state.compare.ctTypes; if (l.length >= 2) { [l[0], l[1]] = [l[1], l[0]]; } rerender(); return; }
+  if (ds.cmpCtPair) { const [a, b] = String(ds.cmpCtPair).split('|'); if (a && b) { if (state.compare.ctAtlas === 'ref') state.compare.ctRefTypes = [a, b]; else state.compare.ctTypes = [a, b]; rerender(); } return; }
+  if (ds.cmpPwSwap !== undefined) { const l = state.compare.pwSource === 'sets' ? state.compare.pwSets : state.compare.pwMet; if (l.length >= 2) { [l[0], l[1]] = [l[1], l[0]]; } rerender(); return; }
+  if (ds.cmpOutlierPick) { state.compare.outlierPatient = state.compare.outlierPatient === ds.cmpOutlierPick ? null : ds.cmpOutlierPick; rerender(); return; }
+  if (ds.cmpClearOutlier !== undefined) { state.compare.outlierPatient = null; rerender(); return; }
+  if (ds.cmpJumpSample) {
+    const pid = ds.cmpJumpSample, pts = state.compare.patients;
+    if (!pts.includes(pid)) { if (pts.length >= COMPARE_MAX) pts.pop(); pts.unshift(pid); }
+    state.compare.open = false;
+    state.samplesCmp.open = true;
+    state.samplesCmp.sub = 'diff';
+    if (state.view !== 'samples') setView('samples'); else rerender();
+    const el2 = $('#samples-patient-compare');
+    if (el2 && el2.scrollIntoView) el2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (ds.samplesCmpToggle !== undefined) { state.samplesCmp.open = ds.samplesCmpToggle === '1'; rerender(); return; }
+  if (ds.samplesCmpsub) { state.samplesCmp.sub = ds.samplesCmpsub; rerender(); return; }
+  if (ds.samplesPickMatching !== undefined) {
+    const { filtered } = samplesFilteredPatients(state.data);
+    state.compare.patients = filtered.slice(0, COMPARE_MAX).map(p => p.id);
+    rerender();
+    return;
+  }
+  if (ds.samplesFacetReset !== undefined) {
+    Object.assign(state.samplesCmp, { facetStage: 'all', facetSex: 'all', facetGrade: 'all', facetAge: 'all', facetCov: 'all', facetKras: 'all' });
+    rerender();
+    return;
+  }
   if (ds.deconvMethod) { state.deconvMethod = ds.deconvMethod === 'consensus' ? 'consensus' : 'epic'; rerender(); return; }
   if (ds.pdacregSub) { state.pdacreg.sub = ds.pdacregSub; rerender(); return; }
   if (ds.xeniumFilter) { state.pdacreg.xeniumFilter = ds.xeniumFilter; rerender(); return; }
@@ -5510,6 +5776,17 @@ document.addEventListener('click', e => {
   if (ds.gene) { state.gene = ds.gene; rerender(); return; }
   if (ds.src) { lightbox(ds.src, el.alt || 'Figure'); return; }
   switch (ds.action) {
+    case 'toggle-wxs':
+      state.showWxs = !state.showWxs;
+      if (state.showWxs && state.data?.mutationsUrl && !state.data.mutations) ensureLazy('mutations', checkMutations);
+      if (!state.showWxs) {
+        if (state.compare.geneStrat === 'kras_mut') { state.compare.geneStrat = 'stage'; state.compare.geneFilter = 'all'; }
+        if (state.compare.ctStrat === 'kras_mut') { state.compare.ctStrat = 'stage'; state.compare.ctFilter = 'all'; }
+        state.samplesCmp.facetKras = 'all';
+      }
+      rerender();
+      toast(state.showWxs ? 'Optional WXS DNA somatic mutation overlay enabled' : 'WXS DNA overlay hidden (transcriptomics + proteomics only)');
+      break;
     case 'compare-toggle': cmpOpenForView(); break;
     case 'compare-close': state.compare.open = false; rerender(); break;
     case 'new': newAnalysis(); break;
@@ -5554,16 +5831,45 @@ document.addEventListener('focusout', e => {
   if (e.target.matches?.('[data-tip-key]')) hideTooltip();
 });
 document.addEventListener('change', e => {
-  if (e.target.dataset?.cmpAddselect && e.target.value) { cmpToggleItem(e.target.dataset.cmpAddselect, e.target.value, { openStudio: true }); return; }
-  if (e.target.dataset?.kpColor !== undefined) { state.compare.kpColorBy = e.target.value; rerender(); return; }
+  const ds = e.target.dataset || {};
+  if (ds.cmpAddselect && e.target.value) { cmpToggleItem(ds.cmpAddselect, e.target.value, { openStudio: ds.cmpAddselect !== 'patients' }); return; }
+  if (ds.samplesFacet) { state.samplesCmp[ds.samplesFacet] = e.target.value; rerender(); return; }
+  if (ds.samplesPreset !== undefined && e.target.value) { state.compare.patients = e.target.value.split('|').filter(Boolean).slice(0, COMPARE_MAX); rerender(); return; }
+  if (ds.samplesAtlas !== undefined) { state.samplesCmp.atlas = e.target.value === 'ref' ? 'ref' : 'unified'; rerender(); return; }
+  if (ds.samplesGenepanel !== undefined) { state.samplesCmp.genePanel = e.target.value; rerender(); return; }
+  if (ds.compStratum !== undefined) { state.compStratum = e.target.value; rerender(); return; }
+  if (ds.cmpGenePreset !== undefined && e.target.value) { const [a, b] = e.target.value.split('|'); if (a && b) { state.compare.genes = [a, b]; state.compare.geneQueryA = ''; state.compare.geneQueryB = ''; state.compare.geneAddOpen = false; rerender(); } return; }
+  if (ds.cmpGeneMod !== undefined) { state.compare.geneModality = e.target.value; rerender(); return; }
+  if (ds.cmpGeneStrat !== undefined) { state.compare.geneStrat = e.target.value; state.compare.geneFilter = 'all'; rerender(); return; }
+  if (ds.cmpGeneFilter !== undefined) { state.compare.geneFilter = e.target.value; rerender(); return; }
+  if (ds.cmpGeneTissue !== undefined) { state.compare.geneTissue = e.target.value; rerender(); return; }
+  if (ds.cmpCtAtlas !== undefined) {
+    const v = e.target.value;
+    if (v === 'ref') { state.compare.ctAtlas = 'ref'; }
+    else { state.compare.ctAtlas = 'unified'; state.deconvMethod = v === 'unified_consensus' ? 'consensus' : 'epic'; }
+    rerender(); return;
+  }
+  if (ds.cmpCtSlot !== undefined && e.target.value) {
+    const idx = Number(ds.cmpCtSlot), l = state.compare.ctAtlas === 'ref' ? state.compare.ctRefTypes : state.compare.ctTypes;
+    l[idx] = e.target.value; rerender(); return;
+  }
+  if (ds.cmpCtStrat !== undefined) { state.compare.ctStrat = e.target.value; state.compare.ctFilter = 'all'; rerender(); return; }
+  if (ds.cmpCtFilter !== undefined) { state.compare.ctFilter = e.target.value; rerender(); return; }
+  if (ds.cmpCtTissue !== undefined) { state.compare.ctTissue = e.target.value; rerender(); return; }
+  if (ds.cmpPwSource !== undefined) { state.compare.pwSource = e.target.value === 'sets' ? 'sets' : 'metabolism'; rerender(); return; }
+  if (ds.cmpPwSlot !== undefined && e.target.value) {
+    const idx = Number(ds.cmpPwSlot), l = state.compare.pwSource === 'sets' ? state.compare.pwSets : state.compare.pwMet;
+    l[idx] = e.target.value; rerender(); return;
+  }
+  if (ds.cmpPwScale !== undefined) { state.compare.pwScale = e.target.value; rerender(); return; }
   if (e.target.id === 'traj-prog-select') { state.pdacreg.trajProg = e.target.value; rerender(); return; }
-  if (e.target.dataset?.ratioGroup !== undefined) { ratioState().group = e.target.value === 'stage' ? 'stage' : 'all'; rerender(); return; }
-  if (e.target.dataset?.exprBy !== undefined) { ratioState().exprBy = e.target.value === 'stage' ? 'stage' : 'tissue'; rerender(); return; }
+  if (ds.ratioGroup !== undefined) { ratioState().group = e.target.value === 'stage' ? 'stage' : 'all'; rerender(); return; }
+  if (ds.exprBy !== undefined) { ratioState().exprBy = e.target.value === 'stage' ? 'stage' : 'tissue'; rerender(); return; }
   if (e.target.id === 'de-prot-filter') { ratioState().protFilter = ['all', 'measured', 'higher', 'lower'].includes(e.target.value) ? e.target.value : 'all'; state.cmp.genePage = 0; rerender(); return; }
   if (e.target.id === 'sample-select') { state.sample = e.target.value; drawEmbedding(); samplesUpdateMapCount(); }
   if (e.target.id === 'category-select') { state.category = e.target.value; rerender(); }
-  if (e.target.dataset?.grp !== undefined && state.bulkInfo) {
-    const sm = state.bulkInfo.samples[Number(e.target.dataset.grp)];
+  if (ds.grp !== undefined && state.bulkInfo) {
+    const sm = state.bulkInfo.samples[Number(ds.grp)];
     if (e.target.value) state.groups[sm] = e.target.value; else delete state.groups[sm];
     const g = Object.values(state.groups), c = $('#grp-count'); if (c) c.textContent = `Test group: ${g.filter(v => v === 't').length} · reference group: ${g.filter(v => v === 'r').length}`;
     const pe = $('#grp-pair'); if (pe) { pe.outerHTML = groupPairHtml(); wirePair(); }
@@ -5576,9 +5882,9 @@ document.addEventListener('focusin', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'global-search-input') { state.globalSearch.q = e.target.value; state.globalSearch.open = true; state.globalSearch.idx = -1; renderGlobalSearch(); return; }
-  const live = { 'compare-picker-search': v => { state.compare.query = v; }, 'kp-gene-a-input': v => { state.compare.kpQueryA = v; }, 'kp-gene-b-input': v => { state.compare.kpQueryB = v; }, 'pathway-search': v => { state.search = v; }, 'gs-search': v => { state.gs.search = v; state.gs.limit = 60; }, 'cmp-set-search': v => { state.cmp.setSearch = v; }, 'cmp-gene-search': v => { state.cmp.geneSearch = v; state.cmp.genePage = 0; cmpSearchSelect(); }, 'lookup-input': v => { state.lookup.q = v; state.lookup.gene = null; state.lookup.all = false; } }[e.target.id];
+  const live = { 'kp-gene-a-input': v => { state.compare.geneQueryA = v; }, 'kp-gene-b-input': v => { state.compare.geneQueryB = v; }, 'cmp-gene-extra-input': v => { state.compare.geneQueryExtra = v; }, 'pathway-search': v => { state.search = v; }, 'gs-search': v => { state.gs.search = v; state.gs.limit = 60; }, 'cmp-set-search': v => { state.cmp.setSearch = v; }, 'cmp-gene-search': v => { state.cmp.geneSearch = v; state.cmp.genePage = 0; cmpSearchSelect(); }, 'lookup-input': v => { state.lookup.q = v; state.lookup.gene = null; state.lookup.all = false; } }[e.target.id];
   if (live) {
-    const id = e.target.id, pos = e.target.selectionStart; live(id === 'lookup-input' || id === 'compare-picker-search' || id === 'kp-gene-a-input' || id === 'kp-gene-b-input' ? e.target.value : generalFilterText(id, e.target.value)); rerender();
+    const id = e.target.id, pos = e.target.selectionStart; live(id === 'lookup-input' || id === 'kp-gene-a-input' || id === 'kp-gene-b-input' || id === 'cmp-gene-extra-input' ? e.target.value : generalFilterText(id, e.target.value)); rerender();
     const input = $(`#${id}`); if (input) { input.focus(); input.setSelectionRange(pos, pos); }
   }
 });
@@ -5599,6 +5905,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'lookup-input') { const b = !$('#lookup-panel') && !$('#lookup-ambiguous') && !$('#lookup-none') && $('#lookup-matches button'); if (b) b.click(); }
   if (e.key === 'Enter' && e.target.id === 'kp-gene-a-input') { const b = $('[data-kp-hits="seta"] button'); if (b) { e.preventDefault(); b.click(); } }
   if (e.key === 'Enter' && e.target.id === 'kp-gene-b-input') { const b = $('[data-kp-hits="setb"] button'); if (b) { e.preventDefault(); b.click(); } }
+  if (e.key === 'Enter' && e.target.id === 'cmp-gene-extra-input') { const b = $('[data-kp-hits="addextra"] button'); if (b) { e.preventDefault(); b.click(); } }
 });
 $('#result-file').onchange = async e => {
   try {
